@@ -8,18 +8,26 @@
   const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
   const LANDING_LINKS = [
-    { key: 'home', label: 'Home', path: 'index.html#home' },
-    { key: 'services', label: 'Services', path: 'index.html#services' },
-    { key: 'about', label: 'About us', path: 'index.html#about' },
-    { key: 'contact', label: 'Contact us', path: 'index.html#contact' },
-    { key: 'location', label: 'Location', path: 'index.html#location' }
+    { key: "home", label: "Home", path: "index.html#home" },
+    { key: "services", label: "Services", path: "index.html#services" },
+    { key: "about", label: "About us", path: "pages/about.html" },
+    {
+      key: "contact",
+      label: "Contact us",
+      path: "pages/about.html#contact-box",
+    },
+    { key: "location", label: "Location", path: "index.html#location" },
   ];
 
   const APP_LINKS = [
-    { key: 'home', label: 'Home', path: 'index.html' },
-    { key: 'products', label: 'Products', path: 'pages/products.html' },
-    { key: 'about', label: 'About us', path: 'pages/about.html' },
-    { key: 'contact', label: 'Contact us', path: 'pages/about.html#contact-box' }
+    { key: "home", label: "Home", path: "index.html" },
+    { key: "products", label: "Products", path: "pages/products.html" },
+    { key: "about", label: "About us", path: "pages/about.html" },
+    {
+      key: "contact",
+      label: "Contact us",
+      path: "pages/about.html#contact-box",
+    },
   ];
 
   const CART_PAGE_PATH = 'pages/cart.html';
