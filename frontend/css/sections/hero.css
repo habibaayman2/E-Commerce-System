@@ -25,6 +25,24 @@
   z-index: 2;
 }
 
+/* Figma "Rectangle 1": soft dark radial glow behind the title (Left 59, Top 289, 878 x 236) */
+.hero__overlay::after {
+  --hero-glow-left: 59px;
+  --hero-glow-top: 289px;
+  --hero-glow-width: 878px;
+  --hero-glow-height: 236px;
+  --hero-glow-center: rgba(0, 0, 0, 0.34);
+  --hero-glow-edge: rgba(89, 92, 94, 0);
+  content: "";
+  position: absolute;
+  left: var(--hero-glow-left);
+  top: var(--hero-glow-top);
+  width: var(--hero-glow-width);
+  height: var(--hero-glow-height);
+  background: radial-gradient(50% 50% at 50% 50%, var(--hero-glow-center) 0%, var(--hero-glow-edge) 100%);
+  pointer-events: none;
+}
+
 .hero__content {
   position: relative;
   width: 100%;
@@ -41,7 +59,7 @@
   font-family: var(--font-heading);
   font-weight: var(--font-weight-bold);
   font-size: var(--font-size-h1);
-  line-height: 1.1;
+  line-height: var(--line-height-hero-title);
   letter-spacing: var(--letter-spacing-hero);
   text-transform: capitalize;
   text-align: center;
@@ -60,7 +78,9 @@
   font-size: var(--font-size-subtitle);
   line-height: var(--line-height-hero-subtitle);
   letter-spacing: var(--letter-spacing-hero);
+  text-transform: capitalize;
   text-align: center;
+  white-space: nowrap;
   color: var(--color-text-on-image);
   opacity: 0.92;
 }
@@ -103,8 +123,12 @@
   }
 }
 
-/* Responsive fallback for screens smaller than 1280px */
-@media (max-width: 1279px) {
+/* Responsive fallback for screens 1024px and narrower (same breakpoint as the other sections) */
+@media (max-width: 1024px) {
+  .hero__overlay::after {
+    display: none;
+  }
+
   .hero,
   .hero__bg {
     width: 100%;
