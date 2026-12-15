@@ -8,7 +8,7 @@
 1. `cd backend && npm install && npm run seed && npm run dev` (must print `MongoDB connected`).
 2. Import the collection into Postman and open the **Collection Runner**.
 3. Run all folders **in order** (1 Products, 2 Orders, 3 Error cases, 4 Cleanup). Requests share the `productId` / `orderId` variables, so do not reorder them.
-4. Or run in the terminal: `npx newman run tests/api.postman_collection.json`.
+4. Or run in the terminal: `npx newman run tests/api/api.postman_collection.json`.
 5. Fill the **Result** column (PASS / FAIL + note) and send every FAIL to the file owner.
 
 **Owner key:** 2 = `Product.js` / `products.read.js`, 3 = `products.write.js`, 4 = `Order.js` / `orders.js`, 5 = `errorHandler.js`, 1 = `server.js`.
