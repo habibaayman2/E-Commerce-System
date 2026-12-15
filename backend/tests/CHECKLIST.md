@@ -1,7 +1,7 @@
 
 # API Test Checklist
 
-**Base URL:** `http://localhost:5000/api` &nbsp;|&nbsp; **Collection:** `tests/api.postman_collection.json` &nbsp;|&nbsp; **Coordinator:** Member 5
+**Base URL:** `http://localhost:5000/api` &nbsp;|&nbsp; **Collection:** `tests/api/api.postman_collection.json` &nbsp;|&nbsp; **Coordinator:** Member 5
 
 ## How to run
 
