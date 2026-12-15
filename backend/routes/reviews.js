@@ -56,6 +56,13 @@ function validateReviewInput(body, partial = false) {
   return data;
 }
 
+// Never send the reviewer's email back to the browser.
+function publicReview(doc) {
+  const obj = doc.toObject();
+  delete obj.email;
+  return obj;
+}
+
 function validMongoId(id) {
   return mongoose.isValidObjectId(id);
 }
@@ -79,7 +86,7 @@ router.get('/products/:productId/reviews', async (req, res, next) => {
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));
     const filter = { productId };
     const [reviews, total, summary] = await Promise.all([
-      Review.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      Review.find(filter).select('-email').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       Review.countDocuments(filter),
       Review.aggregate([
         { $match: { productId } },
@@ -110,7 +117,7 @@ router.post('/products/:productId/reviews', async (req, res, next) => {
     if (typeof data === 'string') return res.status(400).json({ message: data });
 
     const review = await Review.create({ ...data, productId });
-    return res.status(201).json({ message: 'Review created successfully', review });
+    return res.status(201).json({ message: 'Review created successfully', review: publicReview(review) });
   } catch (err) {
     return handleError(err, res, next);
   }
@@ -119,7 +126,7 @@ router.post('/products/:productId/reviews', async (req, res, next) => {
 router.get('/reviews/:id', async (req, res, next) => {
   try {
     if (!validMongoId(req.params.id)) return res.status(400).json({ message: 'Invalid review ID' });
-    const review = await Review.findById(req.params.id);
+    const review = await Review.findById(req.params.id).select('-email');
     if (!review)
        return res.status(404).json({ message: 'Review not found' });
     return res.json(review);
@@ -141,7 +148,7 @@ router.put('/reviews/:id', async (req, res, next) => {
     });
     if (!review)
        return res.status(404).json({ message: 'Review not found' });
-    return res.json({ message: 'Review updated successfully', review });
+    return res.json({ message: 'Review updated successfully', review: publicReview(review) });
   } catch (err) {
     return handleError(err, res, next);
   }
