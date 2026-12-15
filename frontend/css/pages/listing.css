@@ -53,6 +53,21 @@
     margin-bottom: var(--space-2);
 }
 
+.listing__price-inputs {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.listing__price-inputs input {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--input-border);
+    border-radius: var(--input-radius);
+    background: var(--input-background);
+    color: var(--input-text);
+    font-family: var(--font-body);
+}
+
 .listing__option {
     display: flex;
     align-items: center;
@@ -96,6 +111,34 @@
 .product-card__btn:disabled {
     opacity: .5;
     cursor: not-allowed;
+}
+
+/* Dark theme fixes for select, native dropdown menu, and form inputs */
+[data-theme="dark"] .listing__search,
+[data-theme="dark"] .listing__sort,
+[data-theme="dark"] .listing select,
+[data-theme="dark"] .listing input[type="number"],
+[data-theme="dark"] .listing input[type="search"] {
+    color-scheme: dark;
+    background-color: var(--input-background, #161b26);
+    color: var(--input-text, #f1f5f9);
+    border-color: var(--input-border, #334155);
+}
+
+[data-theme="dark"] .listing input::placeholder,
+[data-theme="dark"] .listing textarea::placeholder {
+    color: #cbd5e1;
+    opacity: 0.85;
+}
+
+[data-theme="dark"] .listing select option {
+    background-color: #161b26;
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .listing select option:checked {
+    background-color: #2563eb;
+    color: #ffffff;
 }
 
 @media (max-width: 900px) {

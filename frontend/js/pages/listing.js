@@ -1,117 +1,238 @@
-// js/pages/listing.js - Vanilla JS, no modules (works from file://)
-// Uses the globals PRODUCTS (products.js) and ProductCard (M3). Add to cart is handled by the card itself.
+// js/pages/listing.js - Member 8: Fetch products & filters from API with pagination
 (function () {
+    const API_BASE = "http://localhost:5000/api";
     const PAGE_SIZE = 8;
-    const state = { search: "", category: "all", brands: new Set(), maxPrice: 0, minRating: 0, sort: "newest", shown: PAGE_SIZE };
+
+    const state = {
+        search: "",
+        category: "all",
+        minPrice: "",
+        maxPrice: "",
+        sort: "newest",
+        shown: PAGE_SIZE
+    };
 
     const el = {
         search: document.getElementById("listing-search"),
         sort: document.getElementById("listing-sort"),
         categories: document.getElementById("filter-categories"),
-        brands: document.getElementById("filter-brands"),
-        price: document.getElementById("filter-price"),
-        priceLabel: document.getElementById("price-label"),
-        rating: document.getElementById("filter-rating"),
+        minPrice: document.getElementById("filter-min-price"),
+        maxPrice: document.getElementById("filter-max-price"),
         reset: document.getElementById("filter-reset"),
         emptyReset: document.getElementById("empty-reset"),
         count: document.getElementById("results-count"),
+        status: document.getElementById("listing-status"),
         grid: document.getElementById("product-grid"),
         empty: document.getElementById("no-results"),
         more: document.getElementById("load-more")
     };
 
-    const maxPrice = Math.ceil(Math.max(...PRODUCTS.map(p => p.price)) / 10) * 10;
-    const categories = ["all", ...new Set(PRODUCTS.map(p => p.category))];
-    const brands = [...new Set(PRODUCTS.map(p => p.brand))].sort();
+    let allCategories = [];
+    let latestResults = [];
+    let searchTimeout = null;
 
-    function label(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
-    function money(n) { return "$" + n.toLocaleString("en-US"); }
+    function label(text) {
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    }
 
-    // ---------- filters UI ----------
-    function buildFilters() {
-        el.categories.innerHTML = categories.map(c =>
+    function setStatus(message, isError = false) {
+        if (!el.status) return;
+        if (!message) {
+            el.status.hidden = true;
+            el.status.textContent = "";
+            el.status.dataset.error = "false";
+            return;
+        }
+        el.status.hidden = false;
+        el.status.textContent = message;
+        el.status.dataset.error = isError ? "true" : "false";
+    }
+
+    function resolveImagePath(img) {
+        if (!img) return "../assets/img/products/placeholder.jpg";
+        if (img.startsWith("http://") || img.startsWith("https://")) return img;
+        const clean = img.replace(/^\/+/, "");
+        return "../" + clean;
+    }
+
+    function renderCategories(categories) {
+        if (!el.categories) return;
+        const list = ["all", ...categories];
+        el.categories.innerHTML = list.map(c =>
             `<label class="listing__option"><input type="radio" name="category" value="${c}"${c === state.category ? " checked" : ""}> ${c === "all" ? "All" : label(c)}</label>`
         ).join("");
-        el.brands.innerHTML = brands.map(b =>
-            `<label class="listing__option"><input type="checkbox" value="${b}"> ${b}</label>`
-        ).join("");
-        el.price.max = maxPrice;
-        el.price.value = maxPrice;
-        state.maxPrice = maxPrice;
-        el.priceLabel.textContent = money(maxPrice);
     }
 
-    // ---------- filter + sort ----------
-    function getResults() {
-        const q = state.search.trim().toLowerCase();
-        const list = PRODUCTS.filter(p =>
-            (state.category === "all" || p.category === state.category) &&
-            (state.brands.size === 0 || state.brands.has(p.brand)) &&
-            p.price <= state.maxPrice &&
-            p.rating >= state.minRating &&
-            (p.name + " " + p.brand).toLowerCase().includes(q)
-        );
-        const sorts = {
-            "price-asc": (a, b) => a.price - b.price,
-            "price-desc": (a, b) => b.price - a.price,
-            "rating": (a, b) => b.rating - a.rating,
-            "newest": (a, b) => b.id - a.id
-        };
-        return list.sort(sorts[state.sort]);
+    async function loadInitialCategories() {
+        try {
+            const res = await fetch(`${API_BASE}/products`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (Array.isArray(data)) {
+                allCategories = [...new Set(
+                    data
+                        .map(p => (p.category || "").trim().toLowerCase())
+                        .filter(Boolean)
+                )].sort();
+                renderCategories(allCategories);
+            }
+        } catch (_) {
+            // Main loadProducts call handles error feedback
+        }
     }
 
-    // ---------- render ----------
+    function buildProductsUrl() {
+        const params = new URLSearchParams();
+        if (state.category && state.category !== "all") params.set("category", state.category);
+        if (state.search.trim()) params.set("search", state.search.trim());
+        if (state.minPrice !== "" && !Number.isNaN(Number(state.minPrice))) {
+            params.set("minPrice", String(Number(state.minPrice)));
+        }
+        if (state.maxPrice !== "" && !Number.isNaN(Number(state.maxPrice))) {
+            params.set("maxPrice", String(Number(state.maxPrice)));
+        }
+        if (state.sort) params.set("sort", state.sort);
 
-    function render() {
-        const results = getResults();
-        const visible = results.slice(0, state.shown);
+        const qs = params.toString();
+        return qs ? `${API_BASE}/products?${qs}` : `${API_BASE}/products`;
+    }
+
+    function renderPage() {
         el.grid.innerHTML = "";
+        el.empty.hidden = true;
+
+        if (!Array.isArray(latestResults) || latestResults.length === 0) {
+            el.count.textContent = "0 products";
+            el.empty.hidden = false;
+            if (el.more) el.more.hidden = true;
+            return;
+        }
+
+        const visible = latestResults.slice(0, state.shown);
         visible.forEach(p => {
-            // M3's card; images are stored relative to the site root, so prefix for /pages
-            const card = ProductCard.create({ ...p, image: "../" + p.image }, { productPageBase: "product.html" });
+            const productId = p._id || p.id;
+            const card = ProductCard.create(
+                {
+                    ...p,
+                    id: productId,
+                    image: resolveImagePath(p.image)
+                },
+                { productPageBase: "product.html" }
+            );
+
             if (p.stock === 0) {
                 const btn = card.querySelector(".product-card__btn");
-                btn.disabled = true;
-                btn.textContent = "Out of stock";
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = "Out of stock";
+                }
             }
             el.grid.appendChild(card);
         });
-        el.count.textContent = results.length + (results.length === 1 ? " product" : " products");
-        el.empty.hidden = results.length > 0;
-        el.more.hidden = state.shown >= results.length;
+
+        el.count.textContent =
+            `Showing ${visible.length} of ${latestResults.length} ` +
+            (latestResults.length === 1 ? "product" : "products");
+
+        if (el.more) {
+            el.more.hidden = state.shown >= latestResults.length;
+        }
     }
 
-    function update() { state.shown = PAGE_SIZE; render(); }
+    async function loadProducts() {
+        state.shown = PAGE_SIZE;
+        latestResults = [];
+        el.empty.hidden = true;
+        el.grid.innerHTML = "";
+        el.count.textContent = "";
+        if (el.more) el.more.hidden = true;
+        setStatus("Loading products...", false);
+
+        try {
+            const res = await fetch(buildProductsUrl());
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok) {
+                throw new Error(data.message || `Failed to load products (${res.status})`);
+            }
+
+            latestResults = Array.isArray(data) ? data : [];
+            if (allCategories.length === 0 && latestResults.length > 0) {
+                allCategories = [...new Set(
+                    latestResults
+                        .map(p => (p.category || "").trim().toLowerCase())
+                        .filter(Boolean)
+                )].sort();
+                renderCategories(allCategories);
+            }
+
+            setStatus("");
+            renderPage();
+        } catch (err) {
+            el.count.textContent = "0 products";
+            setStatus(err.message || "Error loading products from server.", true);
+        }
+    }
 
     function resetFilters() {
-        state.search = ""; state.category = "all"; state.brands.clear();
-        state.maxPrice = maxPrice; state.minRating = 0; state.sort = "newest";
-        el.search.value = ""; el.sort.value = "newest"; el.rating.value = "0";
-        buildFilters();
-        update();
+        state.search = "";
+        state.category = "all";
+        state.minPrice = "";
+        state.maxPrice = "";
+        state.sort = "newest";
+        state.shown = PAGE_SIZE;
+
+        if (el.search) el.search.value = "";
+        if (el.sort) el.sort.value = "newest";
+        if (el.minPrice) el.minPrice.value = "";
+        if (el.maxPrice) el.maxPrice.value = "";
+
+        renderCategories(allCategories);
+        loadProducts();
     }
 
     // ---------- events ----------
-    el.search.addEventListener("input", e => { state.search = e.target.value; update(); });
-    el.sort.addEventListener("change", e => { state.sort = e.target.value; update(); });
-    el.rating.addEventListener("change", e => { state.minRating = Number(e.target.value); update(); });
-    el.price.addEventListener("input", e => {
-        state.maxPrice = Number(e.target.value);
-        el.priceLabel.textContent = money(state.maxPrice);
-        update();
+    el.search?.addEventListener("input", e => {
+        state.search = e.target.value;
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(loadProducts, 250);
     });
-    el.categories.addEventListener("change", e => { state.category = e.target.value; update(); });
-    el.brands.addEventListener("change", e => {
-        e.target.checked ? state.brands.add(e.target.value) : state.brands.delete(e.target.value);
-        update();
+
+    el.sort?.addEventListener("change", e => {
+        state.sort = e.target.value;
+        loadProducts();
     });
-    el.more.addEventListener("click", () => { state.shown += PAGE_SIZE; render(); });
-    el.reset.addEventListener("click", resetFilters);
-    el.emptyReset.addEventListener("click", resetFilters);
+
+    el.minPrice?.addEventListener("input", e => {
+        state.minPrice = e.target.value.trim();
+        loadProducts();
+    });
+
+    el.maxPrice?.addEventListener("input", e => {
+        state.maxPrice = e.target.value.trim();
+        loadProducts();
+    });
+
+    el.categories?.addEventListener("change", e => {
+        if (e.target.name === "category") {
+            state.category = e.target.value;
+            loadProducts();
+        }
+    });
+
+    el.more?.addEventListener("click", () => {
+        state.shown += PAGE_SIZE;
+        renderPage();
+    });
+
+    el.reset?.addEventListener("click", resetFilters);
+    el.emptyReset?.addEventListener("click", resetFilters);
 
     const params = new URLSearchParams(location.search);
-    if (categories.includes(params.get("category"))) state.category = params.get("category");
+    if (params.get("category")) {
+        state.category = params.get("category").trim().toLowerCase();
+    }
 
-    buildFilters();
-    render();
+    renderCategories([]);
+    loadInitialCategories().then(loadProducts);
 })();
