@@ -295,6 +295,64 @@
   }
 }
 
+
+/* Website Review Form */
+.website-review {
+  max-width: 850px;
+  margin: 80px auto 0 !important;
+  padding-top: var(--space-10);
+  border-top: var(--border-width) solid var(--input-border);
+}
+
+.review-heading {
+  text-align: center;
+  margin-bottom: var(--space-6);
+}
+
+.review-heading .subtitle {
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+.review-form {
+  max-width: 750px;
+  margin-inline: auto;
+}
+
+.rating-stars {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.rating-star {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 2rem;
+  color: var(--input-border);
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.rating-star:hover {
+  transform: scale(1.1);
+}
+
+.rating-star.active {
+  color: #e5a72e;
+}
+
+.rating-star:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.review-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
 @media (max-width: 600px) {
   .stats-row,
   .team-grid,

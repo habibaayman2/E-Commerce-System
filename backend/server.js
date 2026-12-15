@@ -18,7 +18,8 @@ const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 const ROUTES = [
   ["/api/products", "./routes/products.write"],
   ["/api/products", "./routes/products.read"],
-  ["/api/orders", "./routes/orders"]
+  ["/api/orders", "./routes/orders"],
+   ["/api/auth", "./routes/auth"]
 ];
 
 const app = express();
