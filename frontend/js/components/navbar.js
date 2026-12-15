@@ -76,16 +76,16 @@
   margin-inline: auto;
   padding-inline: var(--navbar-mobile-gutter);
 }
-
 .navbar__brand {
-  color: inherit;
-  font-family: var(--font-logo);
-  font-size: var(--font-size-logo-mobile);
-  font-weight: var(--font-weight-regular);
-  line-height: normal;
-  text-decoration: none;
-  white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 150px;
+    height: 55px;
+    overflow: hidden;
+    text-decoration: none;
 }
+
 
 .navbar__actions {
   display: flex;
@@ -378,11 +378,22 @@
     return list;
   }
 
-  function buildBrand(settings) {
-    const brand = createElement('a', 'navbar__brand', { href: settings.basePath + 'index.html' });
-    brand.textContent = settings.logoText;
+function buildBrand(settings) {
+    const brand = createElement('a', 'navbar__brand', {
+        href: settings.basePath + 'index.html',
+        'aria-label': 'Electra Electronic - Home'
+    });
+
+    const logo = createElement('img', 'navbar__logo', {
+        src: settings.basePath + 'assets/img/logo.jpg',
+        alt: 'Electra Electronic',
+        loading: 'eager'
+    });
+
+    brand.appendChild(logo);
+
     return brand;
-  }
+}
 
   function buildCallToAction(settings) {
     const button = createElement('a', 'btn btn--light navbar__cta', { href: settings.ctaHref });
