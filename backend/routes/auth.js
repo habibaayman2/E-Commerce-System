@@ -1,8 +1,51 @@
+// const express = require('express');
+// const User = require('../models/user');
 const express = require('express');
-const User = require('../models/User');
-
+const bcrypt = require('bcryptjs');
+const User = require('../models/user');
 const router = express.Router();
 const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+router.post('/login', async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !String(email).trim()) {
+      return res.status(400).json({ message: 'Email address is required' });
+    }
+
+    if (!password) {
+      return res.status(400).json({ message: 'Password is required' });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      String(password),
+      user.password
+    );
+
+    if (!isPasswordValid) {
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    return res.status(200).json({
+      message: 'Login successful',
+      user: {
+        id: user._id,
+        fullName: user.fullName,
+        email: user.email
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.post('/register', async (req, res, next) => {
   try {
