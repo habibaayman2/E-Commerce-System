@@ -6,6 +6,7 @@ const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;
@@ -17,8 +18,6 @@ const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 const ROUTES = [
   ["/api/products", "./routes/products.write"],
   ["/api/products", "./routes/products.read"],
-  ["/api/auth", "./routes/auth"],
-  ["/api/cart", "./routes/cart"],
   ["/api/orders", "./routes/orders"]
 ];
 
@@ -43,14 +42,12 @@ ROUTES.forEach(([mountPath, file]) => {
   }
 });
 
-app.use("/api", (req, res) => res.status(404).json({ message: "API route not found" }));
+// Unknown /api/* route -> 404 { message: "Route not found" }
+app.use("/api", notFound);
 
 app.use(express.static(FRONTEND_DIR));
 
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(err.status || 500).json({ message: err.message || "Server error" });
-});
+app.use(errorHandler);
 
 async function start() {
   if (!MONGO_URI) {
@@ -66,5 +63,4 @@ async function start() {
     process.exit(1);
   }
 }
-
 start();
