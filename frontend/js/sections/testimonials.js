@@ -1,48 +1,9 @@
 (function () {
   'use strict';
 
-  var REVIEWS = [
-    {
-      name: 'Stephen',
-      rating: 4.3,
-      ratingLabel: '4.3 · Verified',
-      date: 'November 12, 2026 · 6:40 PM',
-      avatar: 'assets/img/testimonials/avatar-1.jpg',
-      text: 'Ordered a laptop on Sunday and it arrived Tuesday, perfectly packed. The warranty paperwork was already inside the box. Great service.'
-    },
-    {
-      name: 'Robert',
-      rating: 5.0,
-      ratingLabel: '5.0 · Verified',
-      date: 'November 3, 2026 · 2:15 PM',
-      avatar: 'assets/img/testimonials/avatar-2.jpg',
-      text: 'The staff helped me compare three smartphones and I ended up with the right one for my budget. Easy return policy gave me confidence.'
-    },
-    {
-      name: 'Karim Fouad',
-      rating: 3.2,
-      ratingLabel: '3.2 · Verified',
-      date: 'October 27, 2026 · 9:05 PM',
-      avatar: 'assets/img/testimonials/avatar-3.jpg',
-      text: 'Good prices on gaming gear and they matched a competitor offer without any fuss. Delivery took one day longer than promised.'
-    },
-    {
-      name: 'Nour El-Sayed',
-      rating: 2.8,
-      ratingLabel: '2.8 · Verified',
-      date: 'October 15, 2026 · 11:30 AM',
-      avatar: 'assets/img/testimonials/avatar-4.jpg',
-      text: 'My headphones had a defect and the replacement was sent within two days. Support answered on chat at midnight. Impressive.'
-    },
-    {
-      name: 'Youssef Mahmoud',
-      rating: 1.5,
-      ratingLabel: '1.5 · Verified',
-      date: 'September 30, 2026 · 4:50 PM',
-      avatar: 'assets/img/testimonials/avatar-5.jpg',
-      text: 'They installed and calibrated my new TV at home. Clean work, friendly technician, and a fair price. Will buy again.'
-    }
-  ];
+  // Reviews come from GET /api/website-reviews (MongoDB). Nothing is hard-coded here.
+  var REVIEWS_URL = '/api/website-reviews?limit=20';
+  var REVIEWS = [];
 
   var STAR_PATH = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
   var ARROW_LEFT = 'M20 12H4M10 18l-6-6 6-6';
@@ -117,6 +78,69 @@ function arrowSvg(path) {
   function stepPx() {
     var card = track.children[0];
     return card ? card.getBoundingClientRect().width + gapPx() : 0;
+  }
+
+  function formatDate(value) {
+    var d = new Date(value);
+    if (isNaN(d.getTime())) { return ''; }
+    return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) +
+      ' \u00b7 ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function initialAvatar(name) {
+    var letter = String(name || '?').trim().charAt(0).toUpperCase() || '?';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">' +
+      '<rect width="80" height="80" fill="#64748b"/>' +
+      '<text x="40" y="53" font-size="38" font-family="Arial, sans-serif" fill="#ffffff" text-anchor="middle">' +
+      letter.replace(/[<>&]/g, '') + '</text></svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  // API review { name, rating, comment, avatar, verified, createdAt } -> card data
+  function normalizeReview(r) {
+    var rating = Math.max(0, Math.min(5, Number(r.rating) || 0));
+    return {
+      name: r.name || 'Customer',
+      rating: rating,
+      ratingLabel: rating.toFixed(1) + (r.verified === false ? '' : ' \u00b7 Verified'),
+      date: formatDate(r.createdAt),
+      avatar: r.avatar || initialAvatar(r.name),
+      text: r.comment || ''
+    };
+  }
+
+  var statusEl = document.createElement('p');
+  statusEl.className = 'testimonials__state';
+  statusEl.setAttribute('role', 'status');
+  statusEl.setAttribute('aria-live', 'polite');
+  viewport.parentNode.insertBefore(statusEl, viewport);
+
+  function setStatus(message) { statusEl.textContent = message || ''; statusEl.hidden = !message; }
+
+  function loadReviews() {
+    setStatus('Loading reviews\u2026');
+    fetch(REVIEWS_URL, { headers: { Accept: 'application/json' } })
+      .then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          if (!res.ok) { throw new Error((data && data.message) || 'Could not load reviews.'); }
+          return data;
+        });
+      })
+      .then(function (data) {
+        REVIEWS = (Array.isArray(data) ? data : []).map(normalizeReview);
+        index = 0;
+        dotsBox.innerHTML = '';
+        renderCards();
+        applyPerView();
+        setStatus(REVIEWS.length ? '' : 'No reviews yet. Be the first to leave one!');
+      })
+      .catch(function (err) {
+        REVIEWS = [];
+        track.innerHTML = '';
+        dotsBox.innerHTML = '';
+        applyPerView();
+        setStatus('Could not load reviews right now. ' + (err && err.message ? err.message : ''));
+      });
   }
 
   function renderCards() {
@@ -221,8 +245,7 @@ function arrowSvg(path) {
   viewport.addEventListener('pointerup', endDrag);
   viewport.addEventListener('pointercancel', endDrag);
 
-  renderCards();
-  applyPerView();
+  loadReviews();
 
   if (mobileQuery.addEventListener) { mobileQuery.addEventListener('change', applyPerView); }
   else if (mobileQuery.addListener) { mobileQuery.addListener(applyPerView); }
