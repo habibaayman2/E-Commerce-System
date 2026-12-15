@@ -85,33 +85,57 @@
     `;
   }
 
-  function renderReviewsList(reviews) {
-    if (!Array.isArray(reviews) || !reviews.length) {
-      return `<p>No reviews yet.</p>`;
-    }
+ function renderReviewsList(reviews, summary = {}) {
+  const average = Number(summary.averageRating || 0).toFixed(1);
+  const total = Number(summary.totalReviews || 0);
 
-    return reviews
-      .map((item) => {
-        const name = toHtmlEntities(item.reviewerName ?? item.name ?? item.userName ?? "User");
-        const stars = renderStars(item.rating ?? 5);
-        const comment = toHtmlEntities(item.comment ?? item.reviewText ?? "");
-        return `
-          <div class="pd-rev-item">
-            <b>${name}</b>
-            <span class="pd__rating">${stars}</span>
-            <p>${comment}</p>
-          </div>
-        `;
-      })
-      .join("");
+  const summaryHtml = `
+    <div class="pd__rating">
+      Average Rating: ${average} / 5
+      (${total} ${total === 1 ? "review" : "reviews"})
+    </div>
+  `;
+
+  if (!Array.isArray(reviews) || !reviews.length) {
+    return `${summaryHtml}<p>No reviews yet.</p>`;
   }
+
+  const reviewsHtml = reviews.map((item) => {
+    const name = toHtmlEntities(item.customerName || "User");
+    const stars = renderStars(item.rating);
+    const comment = toHtmlEntities(item.comment || "");
+
+    return `
+      <div class="pd-rev-item">
+        <b>${name}</b>
+        <span class="pd__rating">${stars}</span>
+        <p>${comment}</p>
+      </div>
+    `;
+  }).join("");
+
+  return `${summaryHtml}${reviewsHtml}`;
+}
 
   async function fetchReviews(productId) {
-    const res = await fetch(`${API_BASE}/products/${encodeURIComponent(productId)}/reviews`);
-    if (!res.ok) throw new Error("Failed to load reviews");
-    const data = await res.json().catch(() => ([]));
-    return Array.isArray(data) ? data : (data.reviews ?? data.items ?? []);
+  const res = await fetch(
+    `${API_BASE}/products/${encodeURIComponent(productId)}/reviews`
+  );
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to load reviews");
   }
+
+  return {
+    reviews: Array.isArray(data.reviews) ? data.reviews : [],
+    summary: data.summary || {
+      averageRating: 0,
+      totalReviews: 0
+    }
+  };
+}
 
   function renderNotFound(message = "Product not found") {
     information.innerHTML = `
@@ -135,7 +159,13 @@
     const imageSrc = toHtmlEntities(resolveImageUrl(product.image));
 
     let qty = 1;
-    let cachedReviews = Array.isArray(product.reviews) ? product.reviews : null;
+    let cachedReviews = {
+  reviews: Array.isArray(product.reviews) ? product.reviews : [],
+  summary: {
+    averageRating: Number(product.rating) || 0,
+    totalReviews: Array.isArray(product.reviews) ? product.reviews.length : 0
+  }
+};
 
     document.title = `${product.name || "Product details"} | Electra`;
 
@@ -214,18 +244,25 @@
     const panel = document.getElementById("panel");
 
     async function loadReviewsTab() {
-      panel.innerHTML = `<p>Loading reviews…</p>`;
-      try {
-        cachedReviews = await fetchReviews(productId);
-        if (panel.dataset.tab === "1") {
-          panel.innerHTML = renderReviewsList(cachedReviews);
-        }
-      } catch {
-        if (panel.dataset.tab === "1") {
-          panel.innerHTML = renderReviewsList(cachedReviews || []);
-        }
-      }
+  panel.innerHTML = `<p>Loading reviews…</p>`;
+
+  try {
+    cachedReviews = await fetchReviews(productId);
+
+    if (panel.dataset.tab === "1") {
+      panel.innerHTML = renderReviewsList(
+        cachedReviews.reviews,
+        cachedReviews.summary
+      );
     }
+  } catch (error) {
+    if (panel.dataset.tab === "1") {
+      panel.innerHTML = `
+        <p>Could not load reviews: ${toHtmlEntities(error.message)}</p>
+      `;
+    }
+  }
+}
 
     function selectTab(index) {
       panel.dataset.tab = String(index);
@@ -271,13 +308,12 @@
       const msg = document.getElementById("revMsg");
       const picker = form.querySelector(".pd-star-picker");
       const payload = {
-        productId: Number(productId) || productId,
-        reviewerName: document.getElementById("revName").value.trim(),
-        rating: Number(picker?.dataset.rating || 5),
-        comment: document.getElementById("revComment").value.trim()
-      };
+      customerName: document.getElementById("revName").value.trim(),
+      rating: Number(picker?.dataset.rating || 5),
+      comment: document.getElementById("revComment").value.trim()
+};
 
-      if (!payload.reviewerName || !payload.comment) return;
+      if (!payload.customerName || !payload.comment) return;
 
       try {
         const res = await fetch(`${API_BASE}/products/${encodeURIComponent(productId)}/reviews`, {
@@ -288,7 +324,7 @@
 
         if (!res.ok) throw new Error("Failed to submit review");
 
-        cachedReviews = null;
+        cachedReviews = await fetchReviews(productId);
         form.reset();
         if (picker) {
           picker.dataset.rating = "5";

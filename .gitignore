@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 .vs/
+
+# Local credentials and secrets
+/backend/.env_secret.txt
+/frontend/atlas-credentials.env

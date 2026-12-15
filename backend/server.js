@@ -20,7 +20,9 @@ const ROUTES = [
   ["/api/products", "./routes/products.read"],
   ["/api/contact", "./routes/contact"],
   ["/api/orders", "./routes/orders"],
-  ["/api/auth", "./routes/auth"]
+  ["/api/auth", "./routes/auth"],
+  ["/api/website-reviews", "./routes/websiteReviews"],
+  ["/api", "./routes/reviews"],
 ];
 
 const app = express();
