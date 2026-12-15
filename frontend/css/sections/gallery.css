@@ -50,6 +50,43 @@
   pointer-events: none;
 }
 
+/* Desktop: exact Figma geometry. Cards 254x373 at Left 75/367/659/951, Top 1263; Services starts at 1668. */
+@media (min-width: 1025px) {
+  .gallery {
+    --gallery-card-w: 254px;
+    --gallery-card-h: 373px;
+    --gallery-gap: 38px;
+    --gallery-overlay: rgba(0, 0, 0, 0.2);   /* Figma image fill: #000000 at 20% */
+    padding-bottom: var(--space-8);
+  }
+
+  .gallery__grid {
+    grid-template-columns: repeat(4, var(--gallery-card-w));
+    gap: var(--gallery-gap);
+    justify-content: center;
+  }
+
+  .gallery__item {
+    width: var(--gallery-card-w);
+  }
+
+  .gallery__card {
+    width: var(--gallery-card-w);
+    height: var(--gallery-card-h);
+    aspect-ratio: auto;
+  }
+
+  .gallery__overlay {
+    background-color: var(--gallery-overlay);
+    opacity: 1;
+  }
+
+  .gallery__caption {
+    inset-inline: 0;
+    font-size: var(--font-size-h4);          /* Figma caption: Roslindale Bold 20 / 31.37 */
+  }
+}
+
 @media (max-width: 1024px) {
   .gallery__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

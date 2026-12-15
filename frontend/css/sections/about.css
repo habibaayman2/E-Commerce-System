@@ -12,53 +12,81 @@
   gap: var(--space-10);
 }
 
+.about {
+  /* Figma (Dark + Light, 1280 frame): paragraph block Top 885, heading Top 909, badge Top 927.56 */
+  --about-badge-w: 194px;           /* Figma Rectangle 2 (gold): 194.02 x 103.79 */
+  --about-badge-h: 103.79px;
+  --about-badge-line-x: 4px;        /* gold side lines 4px, top/bottom lines 2px (measured on the PNG) */
+  --about-badge-line-y: 2px;
+  --about-badge-gap: 75px;          /* gap in the top/bottom lines, centred */
+  --about-badge-color: #2C2C2C;     /* Figma "35" and "years of experience" in the Light frame */
+}
+
+[data-theme="dark"] .about {
+  --about-badge-color: var(--color-text-primary);
+}
+
 .about__badge {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-5);
-  color: var(--color-text-primary);
+  box-sizing: border-box;
   flex-shrink: 0;
+  width: var(--about-badge-w);
+  height: var(--about-badge-h);
+  border-style: solid;
+  border-color: var(--color-accent-soft);
+  border-width: var(--about-badge-line-y) var(--about-badge-line-x);
+  color: var(--about-badge-color);
 }
 
 .about__badge::before,
 .about__badge::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--space-3);
-  border-color: var(--color-accent-icon);
-  border-style: solid;
+  left: 50%;
+  width: var(--about-badge-gap);
+  height: var(--about-badge-line-y);
+  margin-left: calc(var(--about-badge-gap) / -2);
+  background-color: var(--color-background);
   pointer-events: none;
 }
 
 .about__badge::before {
-  top: 0;
-  border-width: var(--border-width) var(--border-width) 0 var(--border-width);
+  top: calc(var(--about-badge-line-y) * -1);
 }
 
 .about__badge::after {
-  bottom: 0;
-  border-width: 0 var(--border-width) var(--border-width) var(--border-width);
+  bottom: calc(var(--about-badge-line-y) * -1);
 }
 
 .about__badge-number {
-  font-family: var(--font-heading);
-  font-size: var(--font-size-h1);
+  position: absolute;
+  left: 19.95px;                    /* Figma "35": Left 106.95 (badge padding box starts at 87) */
+  top: 20.75px;                     /* Figma "35": Top 950.31 (padding box starts at 929.56) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 49.5px;
+  height: 51.09px;
+  font-family: var(--font-label);
+  font-size: 43.91px;
   font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-h1);
-  color: var(--color-text-primary);
+  line-height: 27.39px;
+  color: var(--about-badge-color);
 }
 
 .about__badge-text {
+  position: absolute;
+  left: 82.22px;                    /* Figma "years of experience": Left 169.22 */
+  top: 33.53px;                     /* Figma: Top 963.09 */
+  width: 90px;
+  height: 36px;
   font-family: var(--font-badge);
-  font-size: var(--font-size-badge);
+  font-size: 16.6px;
   font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-secondary);
+  line-height: 17.8px;
+  letter-spacing: -0.31px;
+  text-transform: lowercase;
+  color: var(--about-badge-color);
 }
 
 .about__heading-group {
@@ -88,6 +116,55 @@
   font-weight: var(--font-weight-regular);
   line-height: var(--line-height-body);
   color: var(--color-text-body);
+}
+
+/* Desktop: exact Figma geometry (1280 frame). Tablet/mobile keep the fluid rules below. */
+@media (min-width: 1025px) {
+  .about {
+    --about-pad-top: 100px;         /* Hero ends 785, paragraph Top 885 */
+    --about-pad-bottom: 94px;       /* + Gallery padding-top 64 => cards start at Top 1263 */
+    --about-content-h: 220px;       /* Figma Frame 6 (paragraph) height */
+    padding-top: var(--about-pad-top);
+    padding-bottom: var(--about-pad-bottom);
+  }
+
+  .about .about__inner {
+    display: grid;
+    grid-template-columns: 194px 288px 519px;   /* Figma: badge 194, heading group 288, paragraph 519 */
+    column-gap: 56px;                           /* Lefts 83 / 333 / 677 */
+    align-items: start;
+    justify-content: start;
+    box-sizing: border-box;
+    min-height: var(--about-content-h);
+    padding-inline: 83px;
+  }
+
+  .about__badge {
+    margin-top: 42.56px;            /* Top 927.56 - 885 */
+  }
+
+  .about__heading-group {
+    margin-top: 24px;               /* Group 4 Top 909 - 885 */
+    gap: 11.7px;                    /* label bottom -> title top (Figma title ink starts at y 962) */
+    width: 288px;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .about__content {
+    width: 519px;
+    max-width: none;
+  }
+
+  .about__title {
+    line-height: 42.5px;            /* Figma title line pitch 42.5 */
+  }
+
+  .about__description {
+    position: relative;
+    top: 1px;                       /* Figma first text line sits 1px lower than the line box */
+    line-height: 31.37px;           /* Figma Frame 6: 7 lines = 220px (Manrope 16px, no letter-spacing: measured) */
+  }
 }
 
 @media (max-width: 1024px) {
