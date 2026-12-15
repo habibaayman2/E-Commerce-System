@@ -15,7 +15,8 @@ const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 // ---- Route contract: [mount path, route file] --------------------------------
 // !! Replace this table with the agreed contract. !!
 const ROUTES = [
-  ["/api/products", "./routes/products"],
+  ["/api/products", "./routes/products.write"],
+  ["/api/products", "./routes/products.read"],
   ["/api/auth", "./routes/auth"],
   ["/api/cart", "./routes/cart"],
   ["/api/orders", "./routes/orders"]
