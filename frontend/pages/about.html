@@ -198,7 +198,62 @@
             </div>
           </aside>
         </div>
-      </div>
+    
+
+        <!-- Website Review Form -->
+        <div class="website-review">
+          <div class="review-heading">
+            <span class="section-tag">Your Feedback</span>
+            <h2 class="title">Share Your Experience</h2>
+            <p class="subtitle">
+              Tell us about your experience with Electra. Your feedback helps us improve.
+            </p>
+          </div>
+
+          <form class="form review-form" id="website-review-form" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="review-name">Full Name</label>
+                <input type="text" id="review-name" name="name"
+                  placeholder="Enter your full name" required />
+                <span class="error" id="review-name-error"></span>
+              </div>
+
+              <div class="field">
+                <label for="review-email">Email Address</label>
+                <input type="email" id="review-email" name="email"
+                  placeholder="name@example.com" required />
+                <span class="error" id="review-email-error"></span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Rate Your Experience</label>
+              <div class="rating-stars" id="rating-stars" role="group"
+                aria-label="Choose a rating from 1 to 5">
+                <button type="button" class="rating-star" data-rating="1" aria-label="1 star">★</button>
+                <button type="button" class="rating-star" data-rating="2" aria-label="2 stars">★</button>
+                <button type="button" class="rating-star" data-rating="3" aria-label="3 stars">★</button>
+                <button type="button" class="rating-star" data-rating="4" aria-label="4 stars">★</button>
+                <button type="button" class="rating-star" data-rating="5" aria-label="5 stars">★</button>
+              </div>
+              <span class="error" id="review-rating-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="review-comment">Your Review</label>
+              <textarea id="review-comment" name="comment"
+                placeholder="Share your experience with us..." required></textarea>
+              <span class="error" id="review-comment-error"></span>
+            </div>
+
+            <button type="submit" class="btn" id="review-submit-btn">
+              Submit Review
+            </button>
+            <p class="status" id="review-form-status" aria-live="polite"></p>
+          </form>
+        </div>
+ 
     </section>
   </main>
 

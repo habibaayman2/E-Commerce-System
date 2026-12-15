@@ -77,3 +77,112 @@ nameInput.addEventListener("input", () => (nameError.textContent = ""));
 emailInput.addEventListener("input", () => (emailError.textContent = ""));
 subjectInput.addEventListener("input", () => (subjectError.textContent = ""));
 messageInput.addEventListener("input", () => (messageError.textContent = ""));
+
+
+
+// Website Reviews Form
+const reviewForm = document.getElementById("website-review-form");
+
+if (reviewForm) {
+  const reviewName = document.getElementById("review-name");
+  const reviewEmail = document.getElementById("review-email");
+  const reviewComment = document.getElementById("review-comment");
+  const reviewStars = document.querySelectorAll(".rating-star");
+
+  const nameError = document.getElementById("review-name-error");
+  const emailError = document.getElementById("review-email-error");
+  const ratingError = document.getElementById("review-rating-error");
+  const commentError = document.getElementById("review-comment-error");
+  const reviewStatus = document.getElementById("review-form-status");
+  const reviewSubmitBtn = document.getElementById("review-submit-btn");
+
+  let selectedRating = 0;
+
+  reviewStars.forEach((star) => {
+    star.addEventListener("click", () => {
+      selectedRating = Number(star.dataset.rating);
+
+      reviewStars.forEach((item) => {
+        const isSelected = Number(item.dataset.rating) <= selectedRating;
+        item.classList.toggle("active", isSelected);
+        item.setAttribute("aria-pressed", String(isSelected));
+      });
+
+      ratingError.textContent = "";
+    });
+  });
+
+  reviewForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    nameError.textContent = "";
+    emailError.textContent = "";
+    ratingError.textContent = "";
+    commentError.textContent = "";
+    reviewStatus.textContent = "";
+
+    const name = reviewName.value.trim();
+    const email = reviewEmail.value.trim();
+    const comment = reviewComment.value.trim();
+
+    let isValid = true;
+
+    if (!name) {
+      nameError.textContent = "Please enter your name.";
+      isValid = false;
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      emailError.textContent = "Please enter a valid email.";
+      isValid = false;
+    }
+
+    if (selectedRating < 1 || selectedRating > 5) {
+      ratingError.textContent = "Please select a rating.";
+      isValid = false;
+    }
+
+    if (comment.length < 10) {
+      commentError.textContent = "Review must be at least 10 characters.";
+      isValid = false;
+    }
+
+    if (!isValid) return;
+
+    try {
+      reviewSubmitBtn.disabled = true;
+      reviewSubmitBtn.textContent = "Submitting...";
+
+      const response = await fetch("/api/website-reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          rating: selectedRating,
+          comment
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Could not submit your review.");
+      }
+
+      reviewStatus.textContent = "Thank you! Your review was submitted successfully.";
+      reviewForm.reset();
+      selectedRating = 0;
+      reviewStars.forEach((star) => {
+        star.classList.remove("active");
+        star.setAttribute("aria-pressed", "false");
+      });
+
+    } catch (error) {
+      reviewStatus.textContent = error.message || "Something went wrong.";
+    } finally {
+      reviewSubmitBtn.disabled = false;
+      reviewSubmitBtn.textContent = "Submit Review";
+    }
+  });
+}
