@@ -14,6 +14,7 @@ This is Phase 1: HTML, CSS and plain JavaScript only. There is no backend yet, s
 | Cart, checkout, order confirmation | `pages/cart.html`, `pages/checkout.html`, `pages/order-confirmation.html` | Our own design |
 | Login, register | `pages/login.html`, `pages/register.html` | Our own design |
 | About and contact | `pages/about.html` | Our own design |
+| Orders (read-only) | `pages/orders.html` | Phase 2 API-backed orders view |
 
 The landing page matches the Figma frame (1280 × 4888). Only the text and pictures were changed to fit an electronics store.
 
@@ -22,7 +23,7 @@ The landing page matches the Figma frame (1280 × 4888). Only the text and pictu
 
 ```
 index.html          landing page
-pages/              internal pages
+pages/              internal pages, including the Phase 2 Orders view
 css/                variables.css, base.css, components.css
   sections/         one stylesheet per landing section
   pages/            one stylesheet per internal page

@@ -1,0 +1,174 @@
+/* orders.css (M6) - read-only Orders table. Uses only tokens from variables.css,
+   so light and dark themes work automatically. BEM prefix: orders__ */
+
+.orders {
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-10);
+  color: var(--color-text-primary);
+}
+
+.orders__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.orders__title {
+  font-family: var(--font-heading);
+}
+
+.orders__count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+}
+
+.orders__state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-4);
+  text-align: center;
+  background: var(--color-surface-card);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.orders__state[hidden],
+.orders__table-wrap[hidden] {
+  display: none;
+}
+
+.orders__state--error {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.orders__table-wrap {
+  overflow-x: auto;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.orders__table {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: collapse;
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  text-align: left;
+}
+
+.orders__table th,
+.orders__table td {
+  padding: var(--space-3) var(--space-4);
+  vertical-align: top;
+  border-bottom: var(--border-width) solid var(--input-border);
+}
+
+.orders__table thead th {
+  font-family: var(--font-label);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  background: var(--color-surface-subtle);
+}
+
+.orders__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.orders__id {
+  font-family: monospace;
+  font-weight: var(--font-weight-semibold);
+}
+
+.orders__muted {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.orders__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orders__item + .orders__item {
+  margin-top: var(--space-1);
+}
+
+.orders__total {
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.orders__status {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.orders__status--pending {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Narrow screens: each row becomes a stacked card with its column label */
+@media (max-width: 768px) {
+  .orders__table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .orders__table {
+    min-width: 0;
+    display: block;
+  }
+
+  .orders__table thead {
+    position: absolute;
+    width: var(--visually-hidden-size);
+    height: var(--visually-hidden-size);
+    margin: var(--visually-hidden-offset);
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .orders__table tbody,
+  .orders__table tr,
+  .orders__table td {
+    display: block;
+  }
+
+  .orders__table tr {
+    margin-bottom: var(--space-4);
+    background: var(--color-surface-card);
+    border: var(--border-width) solid var(--color-line);
+    border-radius: var(--radius-md);
+  }
+
+  .orders__table td {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: var(--border-width) solid var(--input-border);
+  }
+
+  .orders__table td::before {
+    content: attr(data-label);
+    font-family: var(--font-label);
+    font-weight: var(--font-weight-bold);
+  }
+}
