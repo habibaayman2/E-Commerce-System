@@ -39,7 +39,8 @@ router.post('/login', async (req, res, next) => {
       user: {
         id: user._id,
         fullName: user.fullName,
-        email: user.email
+        email: user.email,
+        avatar: user.avatar
       }
     });
   } catch (err) {
@@ -49,7 +50,7 @@ router.post('/login', async (req, res, next) => {
 
 router.post('/register', async (req, res, next) => {
   try {
-    const { fullName, email, password, confirmPassword, acceptedTerms } = req.body;
+    const { fullName, email, password, confirmPassword, acceptedTerms, avatar } = req.body;
 
     if (!fullName || !String(fullName).trim()) {
       return res.status(400).json({ message: 'Full name is required' });
@@ -69,6 +70,11 @@ router.post('/register', async (req, res, next) => {
       return res.status(400).json({ message: 'You must agree to the store terms and privacy policy' });
     }
 
+    // the picture is optional, but if it is sent it must be a small image
+    if (avatar && (!String(avatar).startsWith('data:image/') || avatar.length > 100000)) {
+      return res.status(400).json({ message: 'Profile picture is not valid' });
+    }
+
     const normalizedEmail = String(email).trim().toLowerCase();
     const exists = await User.findOne({ email: normalizedEmail });
     if (exists) {
@@ -79,13 +85,15 @@ router.post('/register', async (req, res, next) => {
       fullName: String(fullName).trim(),
       email: normalizedEmail,
       password: String(password),
+      avatar: avatar || '',
       acceptedTerms: true
     });
-
+    console.log("Saved avatar:", !!user.avatar);
     return res.status(201).json({
       id: user._id,
       fullName: user.fullName,
       email: user.email,
+      avatar: user.avatar,
       createdAt: user.createdAt
     });
   } catch (err) {
