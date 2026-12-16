@@ -1,5 +1,6 @@
 ﻿const express = require('express');
 const WebsiteReview = require('../models/WebsiteReview');
+const requireAuth = require('../middleware/requireAuth');
 
 const router = express.Router();
 
@@ -27,21 +28,9 @@ router.get('/', async (req, res, next) => {
 });
 
 // POST /api/website-reviews
-router.post('/', async (req, res, next) => {
+router.post('/', requireAuth, async (req, res, next) => {
   try {
-    const { name, email, rating, comment, avatar } = req.body || {};
-
-    if (!name || !String(name).trim()) {
-      return res.status(400).json({ message: 'Name is required' });
-    }
-
-    if (!email || !String(email).trim()) {
-      return res.status(400).json({ message: 'Email is required' });
-    }
-
-    if (!EMAIL_REGEX.test(String(email).trim())) {
-      return res.status(400).json({ message: 'Invalid email' });
-    }
+    const { rating, comment } = req.body || {};
 
     if (rating === undefined || rating === null || rating === '') {
       return res.status(400).json({ message: 'Rating is required' });
@@ -57,15 +46,10 @@ router.post('/', async (req, res, next) => {
       return res.status(400).json({ message: 'Comment is required' });
     }
 
-    // the picture is optional, but if it is sent it must be a small image
-    if (avatar && (!String(avatar).startsWith('data:image/') || String(avatar).length > 100000)) {
-      return res.status(400).json({ message: 'Profile picture is not valid' });
-    }
-
     const review = await WebsiteReview.create({
-      avatar: avatar || undefined,
-      name: String(name).trim(),
-      email: String(email).trim().toLowerCase(),
+      name: String(req.user.fullName).trim().slice(0, 80),
+      email: req.user.email,
+      avatar: req.user.avatar || undefined,
       rating: numericRating,
       comment: String(comment).trim()
     });
