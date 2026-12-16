@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Electra | Premium Electronics & Gadgets</title>
 
-  <link rel="icon" type="image/ico" href="assets/img/icons/ElectricShop.ico">
+  <link rel="icon" type="image/ico" href="assets\img\icons\ElectricShop.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Old+Standard+TT:wght@400&family=Raleway:wght@400;700&display=swap" rel="stylesheet" />
@@ -24,7 +24,6 @@
   <link rel="stylesheet" href="css/sections/areas.css" />
   <link rel="stylesheet" href="css/sections/cta.css" />
   <link rel="stylesheet" href="css/sections/footer.css" />
-  <link rel="stylesheet" href="css/sections/home-products.css" />
 
   <script src="js/theme.js"></script>
 </head>
@@ -142,43 +141,6 @@
       
       </section>
 
-      <!-- M7: Product content is loaded from the backend API by js/home.js. -->
-      <section class="home-products" id="featured-products" aria-labelledby="featured-products-title">
-        <div class="home-products__inner">
-          <p class="home-products__eyebrow">Handpicked for you</p>
-          <div class="home-products__heading-row">
-            <h2 class="home-products__title" id="featured-products-title">Featured Products</h2>
-            <a class="home-products__more" href="pages/products.html">Explore all products</a>
-          </div>
-          <p class="home-products__state" data-products-state="featured" role="status" aria-live="polite">Loading featured products…</p>
-          <div class="home-products__grid" data-products-grid="featured"></div>
-        </div>
-      </section>
-
-      <section class="home-products home-products--subtle" id="new-arrivals" aria-labelledby="new-arrivals-title">
-        <div class="home-products__inner">
-          <p class="home-products__eyebrow">Just landed</p>
-          <div class="home-products__heading-row">
-            <h2 class="home-products__title" id="new-arrivals-title">New Arrivals</h2>
-            <a class="home-products__more" href="pages/products.html?sort=newest">View collection</a>
-          </div>
-          <p class="home-products__state" data-products-state="newest" role="status" aria-live="polite">Loading new arrivals…</p>
-          <div class="home-products__grid" data-products-grid="newest"></div>
-        </div>
-      </section>
-
-      <section class="home-products" id="top-rated" aria-labelledby="top-rated-title">
-        <div class="home-products__inner">
-          <p class="home-products__eyebrow">Customer favourites</p>
-          <div class="home-products__heading-row">
-            <h2 class="home-products__title" id="top-rated-title">Top Rated</h2>
-            <a class="home-products__more" href="pages/products.html?sort=rating">See top picks</a>
-          </div>
-          <p class="home-products__state" data-products-state="rating" role="status" aria-live="polite">Loading top-rated products…</p>
-          <div class="home-products__grid" data-products-grid="rating"></div>
-        </div>
-      </section>
-
       <section id="services" class="services"></section>
 
 <section class="faq" id="faq">
@@ -275,11 +237,10 @@
 
   </div>
 
+  <script src="js/data/products.js"></script>
   <script src="js/cart.js"></script>
   <script src="js/components/navbar.js"></script>
   <script src="js/components/footer.js"></script>
-  <script src="js/components/product-card.js"></script>
-  <script src="js/home.js"></script>
 
   <!-- Section Scripts -->
   <script src="js/sections/services.js"></script>
