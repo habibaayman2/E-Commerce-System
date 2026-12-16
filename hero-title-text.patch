@@ -1,0 +1,13 @@
+diff --git a/frontend/FRONT_END/index.html b/frontend/FRONT_END/index.html
+index 0dbee34..4f7c080 100644
+--- a/frontend/FRONT_END/index.html
++++ b/frontend/FRONT_END/index.html
+@@ -43,7 +43,7 @@
+       <div class="hero__overlay" aria-hidden="true"></div>
+ 
+       <div class="hero__content">
+-        <h1 class="hero__title">Find Your Perfect Tech – Power Up Your Day</h1>
++        <h1 class="hero__title">Find Your Perfect Tech – Power Up Your Daily Life</h1>
+         <p class="hero__subtitle">Discover handpicked tech that combines performance, style, and cutting-edge design.</p>
+ 
+         <a href="#about" class="hero__scroll-btn" aria-label="Scroll to About Us">
