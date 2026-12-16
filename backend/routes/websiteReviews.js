@@ -29,7 +29,7 @@ router.get('/', async (req, res, next) => {
 // POST /api/website-reviews
 router.post('/', async (req, res, next) => {
   try {
-    const { name, email, rating, comment } = req.body || {};
+    const { name, email, rating, comment, avatar } = req.body || {};
 
     if (!name || !String(name).trim()) {
       return res.status(400).json({ message: 'Name is required' });
@@ -57,7 +57,13 @@ router.post('/', async (req, res, next) => {
       return res.status(400).json({ message: 'Comment is required' });
     }
 
+    // the picture is optional, but if it is sent it must be a small image
+    if (avatar && (!String(avatar).startsWith('data:image/') || String(avatar).length > 100000)) {
+      return res.status(400).json({ message: 'Profile picture is not valid' });
+    }
+
     const review = await WebsiteReview.create({
+      avatar: avatar || undefined,
       name: String(name).trim(),
       email: String(email).trim().toLowerCase(),
       rating: numericRating,

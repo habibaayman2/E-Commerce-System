@@ -1,3 +1,16 @@
+// Picture of the signed-in user (saved by js/pages/auth.js), or "" if there is none.
+function sessionAvatar() {
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      const user = JSON.parse(window[name].getItem("electra-session"));
+      if (user && user.avatar) return user.avatar;
+    } catch (e) {
+      // Storage blocked or bad data: post without a picture.
+    }
+  }
+  return "";
+}
+
 const form = document.getElementById("contact-form");
 
 if (form) {
@@ -194,7 +207,8 @@ if (reviewForm) {
           name,
           email,
           rating: selectedRating,
-          comment
+          comment,
+          avatar: sessionAvatar()
         })
       });
 
