@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Products | Electra</title>
+  <link rel="icon" type="image/ico" href="../assets/img/icons/ElectricShop.ico">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages/orders.css">
+  <link rel="stylesheet" href="../css/pages/manage.css">
+  <script src="../js/theme.js"></script>
+</head>
+<body>
+  <header data-navbar data-variant="app" data-base-path="../" data-current="manage"></header>
+
+  <main class="orders container manage">
+    <div class="orders__top">
+      <div>
+        <h1 class="orders__title">Manage Products</h1>
+        <p id="products-count" class="orders__count" aria-live="polite"></p>
+      </div>
+      <div class="manage__top-actions">
+        <a href="orders.html" class="btn btn--secondary">View Orders</a>
+        <button id="products-refresh" class="btn btn--secondary" type="button">Refresh</button>
+      </div>
+    </div>
+
+    <!-- Global Status / Error Banner -->
+    <div id="manage-feedback" class="manage__feedback" role="alert" hidden>
+      <p id="manage-feedback-message"></p>
+    </div>
+
+   
+    <section class="manage__form-card" aria-labelledby="form-heading">
+      <div class="manage__form-header">
+        <h2 id="form-heading">Add New Product</h2>
+        <button id="cancel-edit-btn" class="btn btn--secondary" type="button" hidden>Cancel Edit</button>
+      </div>
+
+      <form id="product-form" class="manage__form" novalidate>
+        <input type="hidden" id="product-id">
+
+        <div class="manage__grid">
+          <div class="manage__field">
+            <label for="product-name">Product Name *</label>
+            <input type="text" id="product-name" name="name" required placeholder="e.g. Sony WH-1000XM5">
+          </div>
+
+          <div class="manage__field">
+            <label for="product-category">Category *</label>
+            <input type="text" id="product-category" name="category" required placeholder="e.g. Audio, Laptops, Phones">
+          </div>
+
+          <div class="manage__field">
+            <label for="product-price">Price ($) *</label>
+            <input type="number" id="product-price" name="price" min="0" step="0.01" required placeholder="e.g. 299.99">
+          </div>
+
+          <div class="manage__field">
+            <label for="product-stock">Stock</label>
+            <input type="number" id="product-stock" name="stock" min="0" step="1" placeholder="0">
+          </div>
+
+          <div class="manage__field">
+            <label for="product-rating">Rating (0 - 5)</label>
+            <input type="number" id="product-rating" name="rating" min="0" max="5" step="0.1" placeholder="e.g. 4.8">
+          </div>
+
+          <div class="manage__field">
+            <label for="product-image">Image URL</label>
+            <input type="text" id="product-image" name="image" placeholder="../assets/img/products/item.jpg or https://...">
+          </div>
+        </div>
+
+        <div class="manage__field">
+          <label for="product-description">Description *</label>
+          <textarea id="product-description" name="description" rows="3" required placeholder="Product details and specifications..."></textarea>
+        </div>
+
+        <div class="manage__form-footer">
+          <label class="manage__checkbox">
+            <input type="checkbox" id="product-featured" name="featured">
+            <span>Featured Product</span>
+          </label>
+
+          <button id="submit-btn" type="submit" class="btn btn--primary">Add Product</button>
+        </div>
+      </form>
+    </section>
+
+
+    <p id="products-loading" class="orders__state" role="status">Loading products&hellip;</p>
+
+    <div id="products-error" class="orders__state orders__state--error" role="alert" hidden>
+      <p id="products-error-message"></p>
+      <button id="products-retry" class="btn btn--primary" type="button">Try again</button>
+    </div>
+
+    <div id="products-empty" class="orders__state" hidden>
+      <h2>No products yet</h2>
+      <p>Use the form above to add your first product.</p>
+    </div>
+
+
+    <div id="products-table-wrap" class="orders__table-wrap" hidden>
+      <table class="orders__table">
+        <thead>
+          <tr>
+            <th scope="col">Image</th>
+            <th scope="col">Name</th>
+            <th scope="col">Category</th>
+            <th scope="col">Price</th>
+            <th scope="col">Stock</th>
+            <th scope="col">Rating</th>
+            <th scope="col">Featured</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="products-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="../js/cart.js"></script>
+  <script src="../js/components/navbar.js"></script>
+  <script src="../js/components/footer.js"></script>
+  <script src="../js/manage.js"></script>
+</body>
+</html>
