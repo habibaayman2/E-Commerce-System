@@ -2,12 +2,15 @@
 (function () {
     const API_BASE = "http://localhost:5000/api";
     const PAGE_SIZE = 8;
+    const DEFAULT_MAX_PRICE = 5000;
 
     const state = {
         search: "",
         category: "all",
+        brand: "all",
         minPrice: "",
         maxPrice: "",
+        minRating: "0",
         sort: "newest",
         shown: PAGE_SIZE
     };
@@ -16,8 +19,12 @@
         search: document.getElementById("listing-search"),
         sort: document.getElementById("listing-sort"),
         categories: document.getElementById("filter-categories"),
+        brands: document.getElementById("filter-brands"),
         minPrice: document.getElementById("filter-min-price"),
         maxPrice: document.getElementById("filter-max-price"),
+        price: document.getElementById("filter-price"),
+        priceLabel: document.getElementById("price-label"),
+        rating: document.getElementById("filter-rating"),
         reset: document.getElementById("filter-reset"),
         emptyReset: document.getElementById("empty-reset"),
         count: document.getElementById("results-count"),
@@ -28,11 +35,42 @@
     };
 
     let allCategories = [];
+    let allBrands = [];
+    let catalogMaxPrice = DEFAULT_MAX_PRICE;
     let latestResults = [];
     let searchTimeout = null;
 
     function label(text) {
-        return text.charAt(0).toUpperCase() + text.slice(1);
+        return String(text).charAt(0).toUpperCase() + String(text).slice(1);
+    }
+
+    function getProductBrand(product) {
+        const explicit =
+            product?.brand?.name ??
+            product?.brand ??
+            product?.brandName ??
+            product?.brand_name ??
+            "";
+        const cleanExplicit = typeof explicit === "string"
+            ? explicit.trim()
+            : String(explicit || "").trim();
+
+        if (cleanExplicit) return cleanExplicit;
+
+        const name = String(product?.name || "").trim();
+        if (!name) return "";
+        const firstToken = name.split(/\s+/)[0] || "";
+        return firstToken.trim();
+    }
+
+    function getProductPrice(product) {
+        const num = Number(product?.price);
+        return Number.isFinite(num) ? num : 0;
+    }
+
+    function getProductRating(product) {
+        const num = Number(product?.rating ?? product?.avgRating ?? 0);
+        return Number.isFinite(num) ? num : 0;
     }
 
     function setStatus(message, isError = false) {
@@ -63,27 +101,102 @@
         ).join("");
     }
 
-    async function loadInitialCategories() {
+    function renderBrands(brands) {
+        if (!el.brands) return;
+        const list = ["all", ...brands];
+        el.brands.innerHTML = list.map(b => {
+            const safeValue = b.replace(/"/g, "&quot;");
+            const display = b === "all" ? "All" : b;
+            return `<label class="listing__option"><input type="radio" name="brand" value="${safeValue}"${b === state.brand ? " checked" : ""}> ${display}</label>`;
+        }).join("");
+    }
+
+    function applySliderBoundsAndValue(maxBound, selectedValue) {
+        if (!el.price) return;
+        const step = Number(el.price.step) > 0 ? Number(el.price.step) : 10;
+        const upper = Math.max(step, Math.ceil((Number(maxBound) || DEFAULT_MAX_PRICE) / step) * step);
+        catalogMaxPrice = upper;
+
+        el.price.min = "0";
+        el.price.max = String(upper);
+        el.price.step = String(step);
+
+        const hasSelected = selectedValue !== "" && selectedValue !== undefined && !Number.isNaN(Number(selectedValue));
+        const clamped = hasSelected
+            ? Math.min(upper, Math.max(0, Number(selectedValue)))
+            : upper;
+
+        el.price.value = String(clamped);
+        if (el.priceLabel) {
+            el.priceLabel.textContent = `$${clamped}`;
+        }
+    }
+
+    function extractBrandsFromProducts(products) {
+        return [...new Set(
+            products
+                .map(p => getProductBrand(p))
+                .filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b));
+    }
+
+    function extractCategoriesFromProducts(products) {
+        return [...new Set(
+            products
+                .map(p => (p.category || "").trim().toLowerCase())
+                .filter(Boolean)
+        )].sort();
+    }
+
+    function updateMetadataFromProducts(products, allowLowerMax = false) {
+        if (!Array.isArray(products) || products.length === 0) return;
+
+        const cats = extractCategoriesFromProducts(products);
+        if (cats.length > 0 && (allCategories.length === 0 || cats.length > allCategories.length)) {
+            allCategories = cats;
+            renderCategories(allCategories);
+        }
+
+        const brands = extractBrandsFromProducts(products);
+        if (brands.length > 0 && (allBrands.length === 0 || brands.length > allBrands.length)) {
+            allBrands = brands;
+            renderBrands(allBrands);
+        }
+
+        const highestPrice = Math.max(...products.map(p => getProductPrice(p)), 0);
+        if (highestPrice > 0) {
+            const nextMax = allowLowerMax ? highestPrice : Math.max(catalogMaxPrice, highestPrice);
+            const currentVal = state.maxPrice === "" ? nextMax : state.maxPrice;
+            applySliderBoundsAndValue(nextMax, currentVal);
+        }
+    }
+
+    async function loadInitialFilters() {
         try {
             const res = await fetch(`${API_BASE}/products`);
             if (!res.ok) return;
             const data = await res.json();
-            if (Array.isArray(data)) {
-                allCategories = [...new Set(
-                    data
-                        .map(p => (p.category || "").trim().toLowerCase())
-                        .filter(Boolean)
-                )].sort();
+            if (Array.isArray(data) && data.length > 0) {
+                allCategories = extractCategoriesFromProducts(data);
                 renderCategories(allCategories);
+
+                allBrands = extractBrandsFromProducts(data);
+                renderBrands(allBrands);
+
+                const highestPrice = Math.max(...data.map(p => getProductPrice(p)), 0);
+                applySliderBoundsAndValue(highestPrice > 0 ? highestPrice : DEFAULT_MAX_PRICE, state.maxPrice);
+            } else {
+                applySliderBoundsAndValue(DEFAULT_MAX_PRICE, state.maxPrice);
             }
         } catch (_) {
-            // Main loadProducts call handles error feedback
+            applySliderBoundsAndValue(DEFAULT_MAX_PRICE, state.maxPrice);
         }
     }
 
     function buildProductsUrl() {
         const params = new URLSearchParams();
         if (state.category && state.category !== "all") params.set("category", state.category);
+        if (state.brand && state.brand !== "all") params.set("brand", state.brand);
         if (state.search.trim()) params.set("search", state.search.trim());
         if (state.minPrice !== "" && !Number.isNaN(Number(state.minPrice))) {
             params.set("minPrice", String(Number(state.minPrice)));
@@ -91,10 +204,39 @@
         if (state.maxPrice !== "" && !Number.isNaN(Number(state.maxPrice))) {
             params.set("maxPrice", String(Number(state.maxPrice)));
         }
+        if (state.minRating && Number(state.minRating) > 0) {
+            params.set("minRating", String(Number(state.minRating)));
+        }
         if (state.sort) params.set("sort", state.sort);
 
         const qs = params.toString();
         return qs ? `${API_BASE}/products?${qs}` : `${API_BASE}/products`;
+    }
+
+    function applyClientSideRefinements(products) {
+        return products.filter(p => {
+            if (state.category && state.category !== "all") {
+                if ((p.category || "").trim().toLowerCase() !== state.category.toLowerCase()) {
+                    return false;
+                }
+            }
+            if (state.brand && state.brand !== "all") {
+                if (getProductBrand(p).toLowerCase() !== state.brand.toLowerCase()) {
+                    return false;
+                }
+            }
+            if (state.maxPrice !== "" && !Number.isNaN(Number(state.maxPrice))) {
+                if (getProductPrice(p) > Number(state.maxPrice)) {
+                    return false;
+                }
+            }
+            if (state.minRating && Number(state.minRating) > 0) {
+                if (getProductRating(p) < Number(state.minRating)) {
+                    return false;
+                }
+            }
+            return true;
+        });
     }
 
     function renderPage() {
@@ -156,15 +298,17 @@
                 throw new Error(data.message || `Failed to load products (${res.status})`);
             }
 
-            latestResults = Array.isArray(data) ? data : [];
-            if (allCategories.length === 0 && latestResults.length > 0) {
-                allCategories = [...new Set(
-                    latestResults
-                        .map(p => (p.category || "").trim().toLowerCase())
-                        .filter(Boolean)
-                )].sort();
-                renderCategories(allCategories);
-            }
+            const rawList = Array.isArray(data) ? data : [];
+            const isUnfilteredCatalog =
+                (!state.category || state.category === "all") &&
+                (!state.brand || state.brand === "all") &&
+                !state.search.trim() &&
+                state.minPrice === "" &&
+                state.maxPrice === "" &&
+                (!state.minRating || Number(state.minRating) === 0);
+
+            updateMetadataFromProducts(rawList, isUnfilteredCatalog);
+            latestResults = applyClientSideRefinements(rawList);
 
             setStatus("");
             renderPage();
@@ -177,8 +321,10 @@
     function resetFilters() {
         state.search = "";
         state.category = "all";
+        state.brand = "all";
         state.minPrice = "";
         state.maxPrice = "";
+        state.minRating = "0";
         state.sort = "newest";
         state.shown = PAGE_SIZE;
 
@@ -186,8 +332,11 @@
         if (el.sort) el.sort.value = "newest";
         if (el.minPrice) el.minPrice.value = "";
         if (el.maxPrice) el.maxPrice.value = "";
+        if (el.rating) el.rating.value = "0";
 
         renderCategories(allCategories);
+        renderBrands(allBrands);
+        applySliderBoundsAndValue(catalogMaxPrice, catalogMaxPrice);
         loadProducts();
     }
 
@@ -213,11 +362,33 @@
         loadProducts();
     });
 
+    el.price?.addEventListener("input", e => {
+        const val = e.target.value;
+        state.maxPrice = val;
+        if (el.priceLabel) {
+            el.priceLabel.textContent = `$${val}`;
+        }
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(loadProducts, 150);
+    });
+
     el.categories?.addEventListener("change", e => {
         if (e.target.name === "category") {
             state.category = e.target.value;
             loadProducts();
         }
+    });
+
+    el.brands?.addEventListener("change", e => {
+        if (e.target.name === "brand") {
+            state.brand = e.target.value;
+            loadProducts();
+        }
+    });
+
+    el.rating?.addEventListener("change", e => {
+        state.minRating = e.target.value;
+        loadProducts();
     });
 
     el.more?.addEventListener("click", () => {
@@ -232,7 +403,16 @@
     if (params.get("category")) {
         state.category = params.get("category").trim().toLowerCase();
     }
+    if (params.get("brand")) {
+        state.brand = params.get("brand").trim();
+    }
+    if (params.get("sort")) {
+        state.sort = params.get("sort").trim();
+        if (el.sort) el.sort.value = state.sort;
+    }
 
     renderCategories([]);
-    loadInitialCategories().then(loadProducts);
-})();
+    renderBrands([]);
+    applySliderBoundsAndValue(DEFAULT_MAX_PRICE, "");
+    loadInitialFilters().then(loadProducts);
+})(); 

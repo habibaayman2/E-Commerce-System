@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M3 Test | About, Gallery & Product Card</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Manrope:wght@400;500;600;700&family=Old+Standard+TT&family=Playfair+Display+SC&family=Playfair+Display:wght@700&family=Raleway:wght@400;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/sections/about.css" />
+  <link rel="stylesheet" href="css/sections/gallery.css" />
+
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div style="width: 1280px; margin: 0 auto;">
+
+    <!-- قسم About Us -->
+    <section id="about" class="about">
+      <div class="container about__inner">
+        <div class="about__badge" aria-label="10 years of experience">
+          <span class="about__badge-number">10</span>
+          <span class="about__badge-text">years<br />of experience</span>
+        </div>
+
+        <div class="about__heading-group">
+          <span class="eyebrow about__eyebrow">About Us</span>
+          <h2 class="about__title">Crafted Tech, Built For Daily Life</h2>
+        </div>
+
+        <div class="about__content">
+          <p class="about__description">
+            We curate reliable electronics, smart accessories, and everyday devices
+            selected for performance, durability, and clean design. Every product
+            is chosen to keep your workspace, audio setup, and daily routine running
+            smoothly.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- قسم Gallery -->
+    <section id="gallery" class="gallery">
+      <div class="container gallery__inner">
+        <ul class="gallery__grid">
+          <li class="gallery__item">
+            <figure class="gallery__card">
+              <img
+                src="assets/img/gallery/camera.jpg"
+                alt="Digital cameras and lenses"
+                class="gallery__image"
+                width="254"
+                height="373"
+              />
+              <span class="gallery__overlay" aria-hidden="true"></span>
+              <figcaption class="gallery__caption">Cameras</figcaption>
+            </figure>
+          </li>
+
+          <li class="gallery__item">
+            <figure class="gallery__card">
+              <img
+                src="assets/img/gallery/laptop.jpg"
+                alt="Sleek laptops for work and study"
+                class="gallery__image"
+                width="254"
+                height="373"
+              />
+              <span class="gallery__overlay" aria-hidden="true"></span>
+              <figcaption class="gallery__caption">Laptops</figcaption>
+            </figure>
+          </li>
+
+          <li class="gallery__item">
+            <figure class="gallery__card">
+              <img
+                src="assets/img/gallery/gaming.jpg"
+                alt="Gaming hardware and accessories"
+                class="gallery__image"
+                width="254"
+                height="373"
+              />
+              <span class="gallery__overlay" aria-hidden="true"></span>
+              <figcaption class="gallery__caption">Gaming</figcaption>
+            </figure>
+          </li>
+
+          <li class="gallery__item">
+            <figure class="gallery__card">
+              <img
+                src="assets/img/gallery/smartphones.jpeg"
+                alt="Modern smartphones on display"
+                class="gallery__image"
+                width="254"
+                height="373"
+              />
+              <span class="gallery__overlay" aria-hidden="true"></span>
+              <figcaption class="gallery__caption">Smartphones</figcaption>
+            </figure>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- تجربة Product Card -->
+    <section class="container" style="padding-block: 48px;">
+      <h2 style="margin-bottom: 24px;">Product Card Preview</h2>
+      <div id="cards-preview" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;"></div>
+    </section>
+
+  </div>
+
+  <script src="js/components/product-card.js"></script>
+  <script>
+    const sampleProducts = [
+      {
+        id: 'p-101',
+        name: 'Pro DSLR Camera Kit',
+        price: 699,
+        oldPrice: 799,
+        rating: 4.8,
+        image: 'assets/img/gallery/camera.jpg',
+      },
+      {
+        id: 'p-102',
+        name: 'ProBook 15 Ultrabook Laptop',
+        price: 1150,
+        rating: 4.9,
+        image: 'assets/img/gallery/laptop.jpg',
+      },
+      {
+        id: 'p-103',
+        name: 'Gaming Pro Headset & Gear',
+        price: 899,
+        oldPrice: 999,
+        rating: 4.7,
+        image: 'assets/img/gallery/gaming.jpg',
+      },
+    ];
+
+    const grid = document.getElementById('cards-preview');
+    sampleProducts.forEach((item) => {
+      grid.appendChild(window.ProductCard.create(item));
+    });
+  </script>
+</body>
+</html>   
