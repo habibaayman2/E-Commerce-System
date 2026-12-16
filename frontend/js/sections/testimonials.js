@@ -77,7 +77,7 @@ function arrowSvg(path) {
 
   function stepPx() {
     var card = track.children[0];
-    return card ? card.getBoundingClientRect().width + gapPx() : 0;
+    return card ? card.offsetWidth + gapPx() : 0;
   }
 
   function formatDate(value) {

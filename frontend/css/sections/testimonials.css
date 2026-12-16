@@ -123,6 +123,8 @@
     (100% - var(--testimonials-gap) * (var(--testimonials-per-view) - 1))
     / var(--testimonials-per-view)
   );
+  min-width: 0; /* a long word must not make one card wider than the rest */
+  overflow-wrap: anywhere;
   min-height: var(--testimonials-card-h);
   box-sizing: border-box;
   padding: var(--space-8);
@@ -270,4 +272,3 @@
     right: var(--space-6);
   }
 }
-
