@@ -1,14 +1,14 @@
-// Picture of the signed-in user (saved by js/pages/auth.js), or "" if there is none.
-function sessionAvatar() {
+// The signed-in user (saved by js/pages/auth.js), or null when signed out.
+function sessionUser() {
   for (const name of ["localStorage", "sessionStorage"]) {
     try {
       const user = JSON.parse(window[name].getItem("electra-session"));
-      if (user && user.avatar) return user.avatar;
+      if (user && user.email) return user;
     } catch (e) {
-      // Storage blocked or bad data: post without a picture.
+      // Storage blocked or bad data: treat as signed out.
     }
   }
-  return "";
+  return null;
 }
 
 const form = document.getElementById("contact-form");
@@ -182,6 +182,9 @@ if (reviewForm) {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       emailError.textContent = "Please enter a valid email.";
       isValid = false;
+    } else if (sessionUser() && email.toLowerCase() !== sessionUser().email.toLowerCase()) {
+      emailError.textContent = "This is not your account email.";
+      isValid = false;
     }
 
     if (selectedRating < 1 || selectedRating > 5) {
@@ -208,7 +211,7 @@ if (reviewForm) {
           email,
           rating: selectedRating,
           comment,
-          avatar: sessionAvatar()
+          avatar: sessionUser()?.avatar || ""
         })
       });
 
