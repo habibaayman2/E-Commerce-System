@@ -1,134 +1,110 @@
-# Electra — Electronics E-Commerce System
+# Electra Back-End: Technical Documentation
 
-## About the project
+**Course:** Web Programming, Fall 2026, Faculty of Computers and Data Science, Alexandria University
 
-Electra is an online electronics store built for the **Web Programming** course (Fall 2026, Faculty of Computers and Data Science, Alexandria University).
+This document describes the server-side component of the Electra application. The complete project description, team information and screenshots are provided in the `README.md` file at the root of the repository.
 
-- **Phase 1** — the front-end: a landing page matching the Figma design (light and dark modes) plus product, cart, checkout, login/register and about pages.
-- **Phase 2** — a back-end with **Node.js, Express and MongoDB**. Products are stored in a `products` collection (the main collection the shop displays) and visitors create documents in an `orders` collection. The pages fetch their data from the API so that it persists after a server restart.
+## 1. Overview
 
-## Team members
+The back-end is a REST API implemented with Node.js, Express 4 and Mongoose 8 on top of MongoDB. The entry point, `server.js`, is limited to wiring: it parses JSON bodies (limit 500 kilobytes), enables Cross-Origin Resource Sharing, mounts the route modules, serves the `frontend/` directory as static content, connects to the database, and registers the error-handling middleware.
 
-> **TODO:** the project files contain no team roster. Each row below must be filled in by the team with real data. Do not leave placeholders in the final submission.
-
-| Full name                   | Student ID | Main contribution                                                                     |
-| --------------------------- | ---------- | ------------------------------------------------------------------------------------- |
-| TODO: Member 1 full name    | TODO: ID   | Server core and integration setup (`package.json`, `server.js`, `.env.example`) |
-| TODO: Member 2 full name    | TODO: ID   | Product model and read routes                                                         |
-| TODO: Member 3 full name    | TODO: ID   | Product write routes                                                                  |
-| TODO: Member 4 full name    | TODO: ID   | Orders backend                                                                        |
-| TODO: Member 5 full name    | TODO: ID   | Error handling and API test coordination                                              |
-| Ahmed Osama Hassanien Daoud | 2401245963 | Seed data (`data.js`, `seed.js`), README, Orders display                          |
-| TODO: Member 7 full name    | TODO: ID   | Landing page and order form                                                           |
-| Mohamed Elkhamaty           | 2401245907 | Product listing page                                                                  |
-| TODO: Member 9 full name    | TODO: ID   | Product details page                                                                  |
-| TODO: Member 10 full name   | TODO: ID   | Product management page                                                               |
-
-## Tech stack
-
-**Front-end**
-
-- HTML5, CSS3 (CSS custom properties, light and dark themes), vanilla JavaScript (`fetch()`)
-- Google Fonts (Manrope, Playfair Display, and others)
-
-**Back-end**
-
-- Node.js and Express 4
-- MongoDB with Mongoose 8
-- `cors`, `dotenv`, `nodemon`
-
-## Project structure
+## 2. Directory Structure
 
 ```
 backend/
-  server.js            Express app, CORS, serves frontend/, mounts routes
-  data.js              Seed data (products)
-  seed.js              Seed script
-  models/              Product.js, Order.js
-  routes/              products.read.js, products.write.js, orders.js
-  middleware/          errorHandler.js
-  tests/               Postman collection and checklist
+  server.js               Entry point
+  data.js                 Seed data (24 products)
+  seed.js                 Seeds the products collection
+  seedWebsiteReviews.js   Seeds the website testimonials
   package.json
-frontend/
-  index.html           Landing page
-  pages/               Product, cart, account, and read-only Orders pages
-  css/  js/  assets/
+  models/
+    Product.js  Order.js  Review.js  WebsiteReview.js  user.js  Contact.js
+  routes/
+    products.read.js  products.write.js  orders.js  reviews.js
+    websiteReviews.js  auth.js  contact.js
+  middleware/
+    errorHandler.js
+  tests/
+    api/api.postman_collection.json
+    CHECKLIST.md
+  REVIEWS_API.md          Detailed specification of the review endpoints
 ```
 
-## Prerequisites
+## 3. Route Mounting
 
-- [Node.js](https://nodejs.org/) (LTS version recommended) with npm
-- [MongoDB](https://www.mongodb.com/try/download/community) running locally, or a MongoDB Atlas connection string
+Route modules are registered in the `ROUTES` list in `server.js`. Each entry maps a mount path to a module. A new feature is added by creating a route module and appending one entry to this list.
 
-## Environment variables
+| Mount path             | Module                    |
+| ---------------------- | ------------------------- |
+| `/api/products`        | `products.write`, `products.read` |
+| `/api/orders`          | `orders`                  |
+| `/api/contact`         | `contact`                 |
+| `/api/auth`            | `auth`                    |
+| `/api/website-reviews` | `websiteReviews`          |
+| `/api`                 | `reviews`                 |
 
-Create a file named `.env` inside `backend/` (it is ignored by Git and must never be committed):
+The middleware order is significant. The `notFound` handler is registered after all API routes and before the static file middleware, and `errorHandler` is registered last.
 
-| Variable      | Description                | Example                                         |
-| ------------- | -------------------------- | ----------------------------------------------- |
-| `PORT`      | Port the server listens on | `5000`                                        |
-| `MONGO_URI` | MongoDB connection string  | `mongodb://127.0.0.1:27017/electronics-store` |
+## 4. Error Handling
 
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/electronics-store
-```
+All errors are returned as JSON of the form `{ "message": "..." }`. Route modules forward unexpected errors with `next(err)`, and the central handler in `middleware/errorHandler.js` translates them as follows.
 
-> Keep the real `backend/.env` local and never commit it. The team should retain a safe `backend/.env.example` template in Git; the current root `.gitignore` pattern `.env.*` also ignores `.env.example`, so Member 1 must add an exception (`!.env.example`) or narrow that ignore rule before the final push.
+| Condition                                  | Status | Message                                  |
+| ------------------------------------------ | ------ | ---------------------------------------- |
+| Unknown route under `/api`                 | 404    | `Route not found`                        |
+| Mongoose `ValidationError`                 | 400    | The field messages, joined               |
+| Mongoose `CastError` (malformed id)        | 400    | `Invalid id`                             |
+| Malformed JSON request body                | 400    | `Invalid JSON body`                      |
+| Error carrying an explicit 4xx status      | 4xx    | The error message                        |
+| Any other error                            | 500    | `Server error` (no stack trace disclosed) |
 
-## How to run
+## 5. Environment Variables
 
-Run these commands in order from the `backend/` folder:
+A file named `.env` is required in this directory. It is excluded from version control and must not be committed.
+
+| Variable    | Description                      | Example                                       |
+| ----------- | -------------------------------- | --------------------------------------------- |
+| `PORT`      | Port on which the server listens | `5000`                                        |
+| `MONGO_URI` | MongoDB connection string        | `mongodb://127.0.0.1:27017/electronics-store` |
+
+The server terminates with an explanatory message if `MONGO_URI` is not defined.
+
+## 6. Scripts
+
+| Command                       | Effect                                                         |
+| ----------------------------- | -------------------------------------------------------------- |
+| `npm install`                 | Installs all dependencies declared in `package.json`           |
+| `npm run seed`                | Deletes existing products and inserts the 24 seed products     |
+| `npm run dev`                 | Starts the server with `nodemon` (automatic restart)           |
+| `npm start`                   | Starts the server with `node`                                  |
+| `node seedWebsiteReviews.js`  | Inserts the website testimonials displayed on the landing page |
+
+`npm install` should be repeated after every update of the repository, since new dependencies may have been introduced by other contributors.
+
+## 7. API Summary
+
+The complete endpoint table is given in the root `README.md`. A health-check endpoint, `GET /api/health`, returns `{ "status": "ok", "db": "connected" }` when the database connection is established.
+
+The product list endpoint accepts the following optional query parameters, which may be combined.
+
+| Parameter  | Meaning                                                              |
+| ---------- | -------------------------------------------------------------------- |
+| `category` | Case-insensitive match on the category                               |
+| `search`   | Case-insensitive match on the product name                           |
+| `minPrice` | Lower price bound                                                    |
+| `maxPrice` | Upper price bound                                                    |
+| `featured` | `true` or `false`                                                    |
+| `sort`     | `newest` (default), `rating`, `price-asc` or `price-desc`            |
+| `limit`    | Maximum number of results                                            |
+
+## 8. Testing
+
+The API is verified by the Postman collection in `tests/api/`, which contains 59 requests in five ordered groups. The collection is self-contained and removes the data it creates. It may be executed in the Postman Collection Runner or from the command line:
 
 ```bash
-cd backend
-npm install
-npm run seed
-npm run dev
+npx newman run tests/api/api.postman_collection.json
 ```
 
-1. `npm install` installs the dependencies.
-2. `npm run seed` deletes existing products and inserts the seed data from `data.js` (24 products in 6 categories). It can be run repeatedly without creating duplicates.
-3. `npm run dev` starts the server with nodemon on `http://localhost:5000`.
+Prerequisites: a running MongoDB instance, a local `.env` file, `npm run seed` completed, and the server running on port 5000. The expected result of each request and the recorded outcomes are documented in `tests/CHECKLIST.md`.
 
-The server also serves the `frontend/` folder, so the site is available at `http://localhost:5000`.
-
-The read-only Orders view is at `http://localhost:5000/pages/orders.html`.
-
-## API routes
-
-Base URL: `http://localhost:5000/api`
-
-Errors use the shape `{ "message": "..." }` with status `400` or `404`. `POST` returns `201`.
-
-| Method | Endpoint              | Purpose                                                                                                          |
-| ------ | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/products`     | List products (filters: `category`, `search`, `minPrice`, `maxPrice`, `featured`, `sort`, `limit`) |
-| GET    | `/api/products/:id` | Get one product (`400` for a malformed id, `404` if not found)                                               |
-| POST   | `/api/products`     | Create a product (validates required fields, returns `201`)                                                    |
-| PUT    | `/api/products/:id` | Update a product                                                                                                 |
-| DELETE | `/api/products/:id` | Delete a product (returns `{ "message": "Deleted" }`)                                                          |
-| GET    | `/api/orders`       | List all orders, newest first                                                                                    |
-| POST   | `/api/orders`       | Create an order (validates required fields, email format and non-empty items, returns `201`)                   |
-
-The server also exposes `GET /api/health`, a status check that reports the database connection state.
-
-### Data models
-
-- **Product** (`products`): `name`*, `description`*, `price`* (min 0), `category`*, `stock` (default 0), `image`, `rating` (0–5), `featured` (default false), `createdAt`.
-- **Order** (`orders`): `customerName`*, `email`*, `phone`*, `address`*, `items`* (`[{ productId, name, price, quantity }]`), `total`*, `status` (default `pending`), `createdAt`.
-
-(\* = required)
-
-## Screenshots
-
-> **Pending team input:** screenshots must be captured from the running, integrated application by the relevant page owners and added to a `screenshots/` folder. They are not included in this M6 handoff because the integrated pages/server have not yet been supplied for a verified capture. Replace each placeholder below with an image link, e.g. `![Landing page, light](screenshots/landing-light.png)`.
-
-| Page            | Light mode           | Dark mode            |
-| --------------- | -------------------- | -------------------- |
-| Landing page    | TODO: add screenshot | TODO: add screenshot |
-| Product listing | TODO: add screenshot | TODO: add screenshot |
-| Product details | TODO: add screenshot | TODO: add screenshot |
-| Order form      | TODO: add screenshot | TODO: add screenshot |
-| Manage products | TODO: add screenshot | TODO: add screenshot |
-| Orders          | TODO: add screenshot | TODO: add screenshot |
+When a feature is added, the corresponding requests should be added to the matching group of the collection, error cases to the "Error cases" group, cleanup requests to the "Cleanup" group, and a row to the checklist. New tests should create their own data so that they cannot pass on an empty result.
