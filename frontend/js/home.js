@@ -1,4 +1,3 @@
-/* M7: Fetches all landing-page product shelves from the Phase 2 API. */
 (function () {
   'use strict';
 
@@ -21,7 +20,7 @@
     const image = String(value || '').trim();
     if (!image) return FALLBACK_IMAGE;
     if (/^(https?:|data:|blob:)/i.test(image)) return image;
-    return image.startsWith('/') ? image : image.replace(/^\.\//, '');
+    return image.replace(/^(\.?\/)+/, ''); // relative, so it also works outside the server root
   }
 
   function setState(key, message, isError) {

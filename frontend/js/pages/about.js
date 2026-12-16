@@ -79,7 +79,7 @@ if (form) {
       submitBtn.disabled = true;
       statusEl.textContent = "Sending...";
 
-      const response = await fetch("/api/contact", {
+      const response = await fetch((window.API_BASE || "http://localhost:5000/api") + "/contact", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -187,7 +187,7 @@ if (reviewForm) {
       reviewSubmitBtn.disabled = true;
       reviewSubmitBtn.textContent = "Submitting...";
 
-      const response = await fetch("/api/website-reviews", {
+      const response = await fetch((window.API_BASE || "http://localhost:5000/api") + "/website-reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

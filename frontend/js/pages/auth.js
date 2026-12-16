@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  var API_BASE = window.API_BASE || 'http://localhost:5000/api';
   var SESSION_KEY = 'electra-session';
   var DEFAULT_REDIRECT = '../index.html';
   var REDIRECT_DELAY_MS = 1200;
@@ -152,7 +153,7 @@
 }
 
   function sendAuthRequest(endpoint, payload) {
-    return fetch('/api/auth/' + endpoint, {
+    return fetch(API_BASE + '/auth/' + endpoint, {
       method: 'POST',
 
       headers: {
