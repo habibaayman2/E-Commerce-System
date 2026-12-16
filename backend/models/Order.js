@@ -1,4 +1,3 @@
-
 const mongoose = require('mongoose');
 
 const orderItemSchema = new mongoose.Schema(
@@ -55,6 +54,16 @@ const orderSchema = new mongoose.Schema({
       message: 'Items cannot be empty',
     },
   },
+  discountCode: {
+    type: String,
+    default: '',
+    trim: true,
+  },
+  discountAmount: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
   total: {
     type: Number,
     required: [true, 'Total is required'],
@@ -65,14 +74,16 @@ const orderSchema = new mongoose.Schema({
           return true;
         }
 
-        const calculatedTotal = this.items.reduce(
+        const itemsTotal = this.items.reduce(
           (sum, item) => sum + item.price * item.quantity,
           0
         );
+        const discount = Number(this.discountAmount) || 0;
+        const expectedTotal = Math.max(0, itemsTotal - discount);
 
-        return Math.abs(value - calculatedTotal) < 0.01;
+        return Math.abs(value - expectedTotal) < 0.01;
       },
-      message: 'Total must equal the sum of item prices multiplied by quantities',
+      message: 'Total must equal the sum of item prices minus discount',
     },
   },
   status: {
