@@ -80,7 +80,8 @@
    id: user.id,
    name: user.name,
    email: user.email,
-   avatar: user.avatar || ''
+   avatar: user.avatar || '',
+    token: user.token || ''
 };
 
     var ok = writeJSON(
@@ -212,8 +213,9 @@
       }
 
       var user = normalizeUser(data.user);
+      user.token = data.token || '';
 
-      if (!user.id || !user.name || !user.email) {
+      if (!user.id || !user.name || !user.email || !user.token) {
         throw makeError('server');
       }
 
@@ -237,8 +239,9 @@
     }).then(function (data) {
 
       var user = normalizeUser(data.user || data);
+      user.token = data.token || '';
 
-      if (!user.id || !user.name || !user.email) {
+      if (!user.id || !user.name || !user.email || !user.token) {
         throw makeError('server');
       }
 

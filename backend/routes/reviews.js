@@ -2,6 +2,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Review = require('../models/Review');
+const requireAuth = require('../middleware/requireAuth');
 const router = express.Router();
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REVIEW_FIELDS = ['customerName', 'email', 'rating', 'comment'];
@@ -107,7 +108,7 @@ router.get('/products/:productId/reviews', async (req, res, next) => {
     return next(err);
   }
 });
-router.post('/products/:productId/reviews', async (req, res, next) => {
+router.post('/products/:productId/reviews', requireAuth, async (req, res, next) => {
   try {
     const productId = String(req.params.productId || '').trim();
     if (!productId || productId.length > 100) {
@@ -115,6 +116,9 @@ router.post('/products/:productId/reviews', async (req, res, next) => {
     }
     const data = validateReviewInput(req.body);
     if (typeof data === 'string') return res.status(400).json({ message: data });
+
+    data.customerName = req.user.fullName;
+    data.email = req.user.email;
 
     const review = await Review.create({ ...data, productId });
     return res.status(201).json({ message: 'Review created successfully', review: publicReview(review) });

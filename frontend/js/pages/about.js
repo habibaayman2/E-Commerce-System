@@ -168,6 +168,13 @@ if (reviewForm) {
     commentError.textContent = "";
     reviewStatus.textContent = "";
 
+    const user = sessionUser();
+
+    if (!user || !user.token) {
+      reviewStatus.textContent = "Please sign in before submitting a review.";
+      return;
+    }
+
     const name = reviewName.value.trim();
     const email = reviewEmail.value.trim();
     const comment = reviewComment.value.trim();
@@ -205,7 +212,10 @@ if (reviewForm) {
 
       const response = await fetch((window.API_BASE || "http://localhost:5000/api") + "/website-reviews", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + user.token
+        },
         body: JSON.stringify({
           name,
           email,

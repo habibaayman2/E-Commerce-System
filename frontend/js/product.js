@@ -9,6 +9,16 @@
     return params.get("id")?.trim() || "";
   }
 
+  function getSessionUser() {
+    for (const storage of [localStorage, sessionStorage]) {
+      try {
+        const user = JSON.parse(storage.getItem("electra-session"));
+        if (user && user.email) return user;
+      } catch (error) {}
+    }
+    return null;
+  }
+
   function resolveImageUrl(image) {
     const raw = String(image || "").trim();
     if (!raw) return "";
@@ -307,8 +317,15 @@
       const form = e.target;
       const msg = document.getElementById("revMsg");
       const picker = form.querySelector(".pd-star-picker");
+      const user = getSessionUser();
+
+      if (!user || !user.token) {
+        if (msg) msg.textContent = "Please sign in before submitting a review.";
+        return;
+      }
+
       const payload = {
-      customerName: document.getElementById("revName").value.trim(),
+      customerName: user.fullName || user.name || "",
       rating: Number(picker?.dataset.rating || 5),
       comment: document.getElementById("revComment").value.trim()
 };
@@ -318,7 +335,10 @@
       try {
         const res = await fetch(`${API_BASE}/products/${encodeURIComponent(productId)}/reviews`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + user.token
+          },
           body: JSON.stringify(payload)
         });
 
