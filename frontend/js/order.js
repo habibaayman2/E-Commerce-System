@@ -17,13 +17,22 @@
 
   function money(value) { return `$${Number(value || 0).toFixed(2)}`; }
   function safeText(value) { return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
+
   function productImage(value) {
-    const src = String(value || '').trim();
-    if (!src) return '../assets/img/gallery/smartphones.jpg';
-    if (/^(https?:|data:|blob:)/i.test(src) || src.startsWith('/')) return src;
-    return `../${src.replace(/^\.\//, '')}`;
+  const src = String(value || '').trim();
+
+  if (!src) {
+    return '/frontend/assets/img/gallery/smartphones.jpg';
   }
-  function showMessage(text, type) {
+
+  if (/^(https?:|data:|blob:)/i.test(src)) {
+    return src;
+  }
+
+  return `/frontend/${src.replace(/^\/+/, '').replace(/^(\.\/)+/, '')}`;
+}
+  
+function showMessage(text, type) {
     message.textContent = text;
     message.className = `order-page__message${type ? ` order-page__message--${type}` : ''}`;
   }

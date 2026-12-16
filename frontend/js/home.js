@@ -2,7 +2,7 @@
   'use strict';
 
   const API_BASE = 'http://localhost:5000/api';
-  const PRODUCT_PAGE = 'pages/product.html';
+  const PRODUCT_PAGE = 'product.html';
   const FALLBACK_IMAGE = 'assets/img/gallery/smartphones.jpg';
   const SECTIONS = [
     { key: 'featured', query: '?featured=true', empty: 'No featured products are available right now.' },
@@ -17,11 +17,18 @@
   }
 
   function imageUrl(value) {
-    const image = String(value || '').trim();
-    if (!image) return FALLBACK_IMAGE;
-    if (/^(https?:|data:|blob:)/i.test(image)) return image;
-    return image.replace(/^(\.?\/)+/, ''); // relative, so it also works outside the server root
+  const image = String(value || '').trim();
+
+  if (!image) {
+    return '/frontend/assets/img/gallery/smartphones.jpg';
   }
+
+  if (/^(https?:|data:|blob:)/i.test(image)) {
+    return image;
+  }
+
+  return `/frontend${image.startsWith('/') ? image : '/' + image}`;
+}
 
   function setState(key, message, isError) {
     const state = document.querySelector(`[data-products-state="${key}"]`);
