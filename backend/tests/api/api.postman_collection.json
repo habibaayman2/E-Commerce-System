@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "E-Commerce API Tests",
-    "description": "Contract routes + review routes + shared error cases. Run top to bottom with the Collection Runner (folders run in order). Requires the server on http://localhost:5000 and a seeded database.",
+    "name": "E-Commerce Phase 2 API Tests",
+    "description": "Self-contained: the run creates its own test product, so no seed data or category name is assumed. Run top to bottom with the Collection Runner (folders run in order). Requires the server on http://localhost:5000 and MongoDB running.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -9,7 +9,7 @@
       "name": "1. Products",
       "item": [
         {
-          "name": "GET all products",
+          "name": "GET seed data: 12+ products, 4+ categories, 4+ featured",
           "event": [
             {
               "listen": "test",
@@ -17,7 +17,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "const a = pm.response.json();",
+                  "pm.test(\"At least 12 products (run npm run seed first)\", () => pm.expect(a.length).to.be.at.least(12));",
+                  "pm.test(\"At least 4 categories\", () => pm.expect(new Set(a.map(p => p.category.toLowerCase())).size).to.be.at.least(4));",
+                  "pm.test(\"At least 4 featured\", () => pm.expect(a.filter(p => p.featured).length).to.be.at.least(4));",
+                  "pm.test(\"No empty names or descriptions\", () => a.forEach(p => { pm.expect(p.name.trim()).to.not.be.empty; pm.expect(p.description.trim()).to.not.be.empty; }));"
                 ]
               }
             }
@@ -37,7 +42,52 @@
           }
         },
         {
-          "name": "GET filter: category",
+          "name": "POST create product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Has _id and createdAt\", () => { pm.expect(j).to.have.property(\"_id\"); pm.expect(j).to.have.property(\"createdAt\"); });",
+                  "pm.test(\"Fields saved\", () => { pm.expect(j.name).to.eql(\"PostmanZeta Headphones\"); pm.expect(j.price).to.eql(149.99); pm.expect(j.featured).to.eql(true); });",
+                  "pm.collectionVariables.set(\"productId\", j._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PostmanZeta Headphones\",\n  \"description\": \"Wireless over-ear headphones created by the API test run\",\n  \"price\": 149.99,\n  \"category\": \"{{category}}\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET all products",
           "event": [
             {
               "listen": "test",
@@ -45,7 +95,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"All items match category\", () => pm.response.json().forEach(p => pm.expect(p.category.toLowerCase()).to.eql(\"audio\")));"
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Created product is in the result\", () => pm.expect(pm.response.json().map(p => p._id)).to.include(pm.collectionVariables.get(\"productId\")));"
                 ]
               }
             }
@@ -54,7 +105,66 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/products?category=Audio",
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET product by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns the created product\", () => pm.expect(pm.response.json()._id).to.eql(pm.collectionVariables.get(\"productId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET filter: category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Created product is in the result\", () => pm.expect(pm.response.json().map(p => p._id)).to.include(pm.collectionVariables.get(\"productId\")));",
+                  "pm.test(\"All items match the category\", () => pm.response.json().forEach(p => pm.expect(p.category.toLowerCase()).to.eql(pm.collectionVariables.get(\"category\").toLowerCase())));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?category={{category}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -64,7 +174,7 @@
               "query": [
                 {
                   "key": "category",
-                  "value": "Audio"
+                  "value": "{{category}}"
                 }
               ]
             }
@@ -79,7 +189,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Every name contains the term\", () => pm.response.json().forEach(p => pm.expect(p.name.toLowerCase()).to.include(\"head\")));"
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Created product is in the result\", () => pm.expect(pm.response.json().map(p => p._id)).to.include(pm.collectionVariables.get(\"productId\")));",
+                  "pm.test(\"Every name contains the term\", () => pm.response.json().forEach(p => pm.expect(p.name.toLowerCase()).to.include(\"postmanzeta\")));"
                 ]
               }
             }
@@ -88,7 +200,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/products?search=HEAD",
+              "raw": "{{baseUrl}}/products?search=postmanzeta",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -98,7 +210,7 @@
               "query": [
                 {
                   "key": "search",
-                  "value": "HEAD"
+                  "value": "postmanzeta"
                 }
               ]
             }
@@ -113,7 +225,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Prices within range\", () => pm.response.json().forEach(p => { pm.expect(p.price).to.be.at.least(50); pm.expect(p.price).to.be.at.most(500); }));"
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Created product is in the result\", () => pm.expect(pm.response.json().map(p => p._id)).to.include(pm.collectionVariables.get(\"productId\")));",
+                  "pm.test(\"Prices within range\", () => pm.response.json().forEach(p => { pm.expect(p.price).to.be.at.least(100); pm.expect(p.price).to.be.at.most(200); }));"
                 ]
               }
             }
@@ -122,7 +236,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/products?minPrice=50&maxPrice=500",
+              "raw": "{{baseUrl}}/products?minPrice=100&maxPrice=200",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -132,11 +246,11 @@
               "query": [
                 {
                   "key": "minPrice",
-                  "value": "50"
+                  "value": "100"
                 },
                 {
                   "key": "maxPrice",
-                  "value": "500"
+                  "value": "200"
                 }
               ]
             }
@@ -151,6 +265,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Created product is in the result\", () => pm.expect(pm.response.json().map(p => p._id)).to.include(pm.collectionVariables.get(\"productId\")));",
                   "pm.test(\"All items are featured\", () => pm.response.json().forEach(p => pm.expect(p.featured).to.eql(true)));"
                 ]
               }
@@ -185,6 +301,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
                   "pm.test(\"At most 8 items\", () => pm.expect(pm.response.json().length).to.be.at.most(8));",
                   "pm.test(\"Newest first\", () => { const a = pm.response.json().map(p => new Date(p.createdAt).getTime()); for (let i = 1; i < a.length; i++) pm.expect(a[i-1]).to.be.at.least(a[i]); });"
                 ]
@@ -224,8 +341,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
                   "pm.test(\"At most 4 items\", () => pm.expect(pm.response.json().length).to.be.at.most(4));",
-                  "pm.test(\"Highest rating first\", () => { const a = pm.response.json().map(p => p.rating); for (let i = 1; i < a.length; i++) pm.expect(a[i-1]).to.be.at.least(a[i]); });"
+                  "pm.test(\"Highest rating first\", () => { const a = pm.response.json().map(p => p.rating || 0); for (let i = 1; i < a.length; i++) pm.expect(a[i-1]).to.be.at.least(a[i]); });"
                 ]
               }
             }
@@ -255,7 +373,7 @@
           }
         },
         {
-          "name": "GET filters combined",
+          "name": "GET filter: sort=price-asc",
           "event": [
             {
               "listen": "test",
@@ -263,7 +381,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Cheapest first\", () => { const a = pm.response.json().map(p => p.price); for (let i = 1; i < a.length; i++) pm.expect(a[i-1]).to.be.at.most(a[i]); });"
                 ]
               }
             }
@@ -272,7 +391,43 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/products?category=Audio&minPrice=50&maxPrice=500&sort=rating&limit=5",
+              "raw": "{{baseUrl}}/products?sort=price-asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "price-asc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET filters combined",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Body is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Created product is in the result\", () => pm.expect(pm.response.json().map(p => p._id)).to.include(pm.collectionVariables.get(\"productId\")));",
+                  "pm.test(\"At most 5 items\", () => pm.expect(pm.response.json().length).to.be.at.most(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?category={{category}}&search=postmanzeta&minPrice=100&maxPrice=200&featured=true&sort=price-asc&limit=5",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -282,98 +437,32 @@
               "query": [
                 {
                   "key": "category",
-                  "value": "Audio"
+                  "value": "{{category}}"
+                },
+                {
+                  "key": "search",
+                  "value": "postmanzeta"
                 },
                 {
                   "key": "minPrice",
-                  "value": "50"
+                  "value": "100"
                 },
                 {
                   "key": "maxPrice",
-                  "value": "500"
+                  "value": "200"
+                },
+                {
+                  "key": "featured",
+                  "value": "true"
                 },
                 {
                   "key": "sort",
-                  "value": "rating"
+                  "value": "price-asc"
                 },
                 {
                   "key": "limit",
                   "value": "5"
                 }
-              ]
-            }
-          }
-        },
-        {
-          "name": "POST create product",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
-                  "const j = pm.response.json();",
-                  "pm.test(\"Has _id and createdAt\", () => { pm.expect(j).to.have.property(\"_id\"); pm.expect(j).to.have.property(\"createdAt\"); });",
-                  "pm.test(\"Fields saved\", () => { pm.expect(j.name).to.eql(\"Postman Test Headphones\"); pm.expect(j.price).to.eql(149.99); });",
-                  "pm.collectionVariables.set(\"productId\", j._id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/products",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Test Headphones\",\n  \"description\": \"Wireless over-ear headphones used by the API test run\",\n  \"price\": 149.99,\n  \"category\": \"Audio\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "GET product by id",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Returns the created product\", () => pm.expect(pm.response.json()._id).to.eql(pm.collectionVariables.get(\"productId\")));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/products/{{productId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "products",
-                "{{productId}}"
               ]
             }
           }
@@ -420,6 +509,35 @@
               }
             }
           }
+        },
+        {
+          "name": "GET product after update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Update was persisted\", () => pm.expect(pm.response.json().price).to.eql(129.99));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            }
+          }
         }
       ]
     },
@@ -461,7 +579,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Postman Test Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"PostmanZeta Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -503,6 +621,7 @@
       ]
     },
     {
+      "name": "3. Reviews",
       "item": [
         {
           "name": "POST create review",
@@ -664,8 +783,7 @@
             }
           }
         }
-      ],
-      "name": "3. Reviews"
+      ]
     },
     {
       "name": "4. Error cases",
@@ -906,7 +1024,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"Wireless over-ear headphones used by the API test run\",\n  \"price\": 149.99,\n  \"category\": \"Audio\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": false\n}",
+              "raw": "{\n  \"description\": \"Wireless over-ear headphones created by the API test run\",\n  \"price\": 149.99,\n  \"category\": \"{{category}}\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -948,7 +1066,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Test Headphones\",\n  \"description\": \"Wireless over-ear headphones used by the API test run\",\n  \"category\": \"Audio\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": false\n}",
+              "raw": "{\n  \"name\": \"PostmanZeta Headphones\",\n  \"description\": \"Wireless over-ear headphones created by the API test run\",\n  \"category\": \"{{category}}\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -990,7 +1108,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Test Headphones\",\n  \"description\": \"Wireless over-ear headphones used by the API test run\",\n  \"price\": -5,\n  \"category\": \"Audio\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": false\n}",
+              "raw": "{\n  \"name\": \"PostmanZeta Headphones\",\n  \"description\": \"Wireless over-ear headphones created by the API test run\",\n  \"price\": -5,\n  \"category\": \"{{category}}\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 4.5,\n  \"featured\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1032,7 +1150,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Test Headphones\",\n  \"description\": \"Wireless over-ear headphones used by the API test run\",\n  \"price\": 149.99,\n  \"category\": \"Audio\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 9,\n  \"featured\": false\n}",
+              "raw": "{\n  \"name\": \"PostmanZeta Headphones\",\n  \"description\": \"Wireless over-ear headphones created by the API test run\",\n  \"price\": 149.99,\n  \"category\": \"{{category}}\",\n  \"stock\": 25,\n  \"image\": \"https://example.com/img/headphones.jpg\",\n  \"rating\": 9,\n  \"featured\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1084,6 +1202,40 @@
           }
         },
         {
+          "name": "ERR bad filter value: minPrice=abc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error has { message } string\", () => { const j = pm.response.json(); pm.expect(j).to.have.property(\"message\"); pm.expect(j.message).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?minPrice=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "minPrice",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "ERR order bad email",
           "event": [
             {
@@ -1116,7 +1268,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"not-an-email\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Postman Test Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"not-an-email\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"PostmanZeta Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1158,7 +1310,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Postman Test Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"PostmanZeta Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1200,7 +1352,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Postman Test Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
+              "raw": "{\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"PostmanZeta Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1242,7 +1394,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Postman Test Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"PostmanZeta Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1284,7 +1436,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Postman Test Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"PostmanZeta Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ],\n  \"total\": 299.98\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1368,41 +1520,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"Postman Test Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ]\n}",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"email\": \"test.customer@example.com\",\n  \"phone\": \"01012345678\",\n  \"address\": \"12 Corniche Road, Alexandria\",\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"name\": \"PostmanZeta Headphones\",\n      \"price\": 149.99,\n      \"quantity\": 2\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
-          }
-        },
-        {
-          "name": "ERR unknown route",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Error has { message } string\", () => { const j = pm.response.json(); pm.expect(j).to.have.property(\"message\"); pm.expect(j.message).to.be.a(\"string\").and.not.empty; });",
-                  "pm.test(\"Message is Route not found\", () => pm.expect(pm.response.json().message).to.eql(\"Route not found\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/this-route-does-not-exist",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "this-route-does-not-exist"
-              ]
             }
           }
         },
@@ -1958,6 +2081,35 @@
               }
             }
           }
+        },
+        {
+          "name": "ERR unknown route",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error has { message } string\", () => { const j = pm.response.json(); pm.expect(j).to.have.property(\"message\"); pm.expect(j.message).to.be.a(\"string\").and.not.empty; });",
+                  "pm.test(\"Message is Route not found\", () => pm.expect(pm.response.json().message).to.eql(\"Route not found\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/this-route-does-not-exist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "this-route-does-not-exist"
+              ]
+            }
+          }
         }
       ]
     },
@@ -2118,6 +2270,10 @@
       "value": "http://localhost:5000/api"
     },
     {
+      "key": "category",
+      "value": "PostmanTest"
+    },
+    {
       "key": "productId",
       "value": ""
     },
@@ -2126,12 +2282,12 @@
       "value": ""
     },
     {
-      "key": "unknownId",
-      "value": "000000000000000000000000"
-    },
-    {
       "key": "reviewId",
       "value": ""
+    },
+    {
+      "key": "unknownId",
+      "value": "000000000000000000000000"
     }
   ]
 }
