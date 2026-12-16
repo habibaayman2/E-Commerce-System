@@ -1,0 +1,165 @@
+diff --git a/frontend/js/components/navbar.js b/frontend/js/components/navbar.js
+index de935c1..054998b 100644
+--- a/frontend/js/components/navbar.js
++++ b/frontend/js/components/navbar.js
+@@ -31,6 +31,8 @@
+   ];
+ 
+   const CART_PAGE_PATH = 'pages/cart.html';
++  const LOGIN_PAGE_PATH = 'pages/login.html';
++  const REGISTER_PAGE_PATH = 'pages/register.html';
+   const DEFAULT_LOGO_TEXT = 'LOGO';
+   const DEFAULT_CTA_LABEL = 'Shop Now';
+   const DEFAULT_CTA_PATH = 'pages/products.html';
+@@ -42,6 +44,12 @@
+     '<circle cx="17" cy="19.5" r="1.4"/>' +
+     '</svg>';
+ 
++  const ACCOUNT_ICON_MARKUP =
++    '<svg class="navbar__account-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
++    '<circle cx="12" cy="8" r="4"/>' +
++    '<path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/>' +
++    '</svg>';
++
+   const NAVBAR_STYLES = `
+ .navbar {
+   position: relative;
+@@ -224,6 +232,72 @@
+   display: none;
+ }
+ 
++.navbar__account {
++  position: relative;
++}
++
++.navbar__account-toggle {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: var(--navbar-cart-size);
++  height: var(--navbar-cart-size);
++  padding: 0;
++  background: transparent;
++  border: 0;
++  color: inherit;
++  cursor: pointer;
++  transition: color var(--transition-fast);
++}
++
++.navbar__account-toggle:hover,
++.navbar__account-toggle[aria-expanded="true"] {
++  color: var(--color-accent);
++}
++
++.navbar__account-icon {
++  width: var(--navbar-cart-icon-size);
++  height: var(--navbar-cart-icon-size);
++  stroke-width: var(--navbar-cart-icon-stroke-width);
++}
++
++.navbar__account-menu {
++  position: absolute;
++  top: calc(100% + var(--space-2));
++  right: 0;
++  display: none;
++  min-width: 160px;
++  margin: 0;
++  padding: var(--space-2);
++  list-style: none;
++  background-color: var(--color-background);
++  border: var(--border-width) solid var(--input-border);
++  border-radius: var(--radius-md);
++  box-shadow: var(--shadow-md);
++}
++
++.navbar__account-menu--open {
++  display: block;
++}
++
++.navbar__account-link {
++  display: block;
++  padding: var(--space-2) var(--space-3);
++  border-radius: var(--radius-md);
++  color: var(--color-text-primary);
++  font-family: var(--font-body);
++  font-size: var(--font-size-body);
++  font-weight: var(--font-weight-medium);
++  line-height: var(--line-height-body-sm);
++  text-decoration: none;
++  transition: background-color var(--transition-fast), color var(--transition-fast);
++}
++
++.navbar__account-link:hover {
++  background-color: var(--color-surface-subtle);
++  color: var(--color-accent);
++}
++
+ .navbar a:focus-visible,
+ .navbar button:focus-visible {
+   outline: var(--focus-outline-width) solid var(--color-focus);
+@@ -417,6 +491,57 @@ function buildBrand(settings) {
+     return link;
+   }
+ 
++  function setAccountMenuOpen(button, list, isOpen) {
++    button.setAttribute('aria-expanded', String(isOpen));
++    list.classList.toggle('navbar__account-menu--open', isOpen);
++  }
++
++  function buildAccountMenu(settings, listId) {
++    const wrapper = createElement('div', 'navbar__account');
++    const button = createElement('button', 'navbar__account-toggle', {
++      type: 'button',
++      'aria-expanded': 'false',
++      'aria-controls': listId,
++      'aria-label': 'Account menu'
++    });
++    button.insertAdjacentHTML('beforeend', ACCOUNT_ICON_MARKUP);
++
++    const list = createElement('ul', 'navbar__account-menu', { id: listId });
++    [['Login', LOGIN_PAGE_PATH], ['Register', REGISTER_PAGE_PATH]].forEach(function (entry) {
++      const item = createElement('li');
++      const link = createElement('a', 'navbar__account-link', { href: settings.basePath + entry[1] });
++      link.textContent = entry[0];
++      item.appendChild(link);
++      list.appendChild(item);
++    });
++
++    wrapper.appendChild(button);
++    wrapper.appendChild(list);
++
++    const isOpen = function () {
++      return button.getAttribute('aria-expanded') === 'true';
++    };
++
++    button.addEventListener('click', function () {
++      setAccountMenuOpen(button, list, !isOpen());
++    });
++
++    wrapper.addEventListener('keydown', function (event) {
++      if (event.key === 'Escape' && isOpen()) {
++        setAccountMenuOpen(button, list, false);
++        button.focus();
++      }
++    });
++
++    document.addEventListener('click', function (event) {
++      if (isOpen() && !wrapper.contains(event.target)) {
++        setAccountMenuOpen(button, list, false);
++      }
++    });
++
++    return wrapper;
++  }
++
+   function buildToggle(menuId) {
+     const toggle = createElement('button', 'navbar__toggle', {
+       type: 'button',
+@@ -513,6 +638,7 @@ function buildBrand(settings) {
+       menu.appendChild(buildCallToAction(settings));
+     } else {
+       actions.appendChild(buildCartLink(settings));
++      actions.appendChild(buildAccountMenu(settings, 'navbar-account-menu-' + index));
+     }
+ 
+     actions.appendChild(toggle);

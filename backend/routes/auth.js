@@ -88,7 +88,7 @@ router.post('/register', async (req, res, next) => {
       avatar: avatar || '',
       acceptedTerms: true
     });
-    console.log("Saved avatar:", !!user.avatar);
+    
     return res.status(201).json({
       id: user._id,
       fullName: user.fullName,

@@ -39,6 +39,14 @@
 
         <form class="auth__form" id="auth-form" data-auth-form="register" novalidate>
           <div class="auth-field">
+            <label class="label" for="register-avatar">Profile picture (optional)</label>
+            <input class="input" id="register-avatar" name="avatar" type="file"
+                   accept="image/png,image/jpeg,image/webp" aria-describedby="register-avatar-error" />
+            <img class="auth-avatar-preview" id="register-avatar-preview" alt="Preview of your profile picture" hidden />
+            <p class="auth-field__error" id="register-avatar-error" hidden></p>
+          </div>
+
+          <div class="auth-field">
             <label class="label" for="register-name">Full name</label>
             <input class="input" id="register-name" name="name" type="text" autocomplete="name"
                    placeholder="Your full name" required aria-describedby="register-name-error" />

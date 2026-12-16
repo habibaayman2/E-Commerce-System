@@ -1,26 +1,3 @@
-/* auth.js (M8) - Login + Register
- *
- * One script for both pages.
- * The page chooses its mode with:
- *   <form data-auth-form="login">
- *   <form data-auth-form="register">
- *
- * Authentication is handled by the Express backend:
- *   POST /api/auth/login
- *   POST /api/auth/register
- *
- * Session profile:
- *   electra-session -> { id, name, email }
- *
- * The session is stored in localStorage when Remember Me is checked,
- * otherwise in sessionStorage.
- *
- * Query parameters:
- *   ?next=<relative path>   where to go after success (relative paths only)
- *
- * No globals are created; everything lives in this closure.
- */
-
 (function () {
   'use strict';
 
@@ -51,6 +28,7 @@
   var successBox = document.getElementById('auth-success');
 
   var isBusy = false;
+  var avatarData = ''; // the chosen profile picture (small data URL), empty if none
 
   /* ---------- Storage ---------- */
 
@@ -97,11 +75,12 @@
   function saveSession(user, remember) {
     clearSession();
 
-    var session = {
-      id: user.id,
-      name: user.name,
-      email: user.email
-    };
+   var session = {
+   id: user.id,
+   name: user.name,
+   email: user.email,
+   avatar: user.avatar || ''
+};
 
     var ok = writeJSON(
       getStore(remember ? 'local' : 'session'),
@@ -164,12 +143,13 @@
   /* ---------- Backend API ---------- */
 
   function normalizeUser(user) {
-    return {
-      id: user.id || user._id,
-      name: user.fullName || user.name,
-      email: user.email
-    };
-  }
+  return {
+    id: user.id || user._id,
+    name: user.fullName || user.name,
+    email: user.email,
+    avatar: user.avatar || ''
+  };
+}
 
   function sendAuthRequest(endpoint, payload) {
     return fetch('/api/auth/' + endpoint, {
@@ -250,7 +230,8 @@
       email: values.email,
       password: values.password,
       confirmPassword: values.confirm,
-      acceptedTerms: true
+      acceptedTerms: true,
+      avatar: avatarData
 
     }).then(function (data) {
 
@@ -736,6 +717,53 @@
     }
   );
 
+  /* ---------- Register-only: profile picture ---------- */
+
+  function setupAvatar() {
+    var input = document.getElementById('register-avatar');
+    var preview = document.getElementById('register-avatar-preview');
+
+    input.addEventListener('change', function () {
+      var file = input.files[0];
+
+      avatarData = '';
+      preview.hidden = true;
+      setFieldError(input, '');
+
+      if (!file) return;
+
+      if (file.type.indexOf('image/') !== 0) {
+        setFieldError(input, 'Please choose an image file.');
+        return;
+      }
+
+      var img = new Image();
+
+      img.onload = function () {
+        // Draw the photo on a small 150x150 canvas so the saved picture stays tiny
+        var canvas = document.createElement('canvas');
+        var ctx = canvas.getContext('2d');
+        var side = Math.min(img.width, img.height); // square crop from the centre
+
+        canvas.width = 150;
+        canvas.height = 150;
+        ctx.fillStyle = '#fff'; // white behind transparent PNGs
+        ctx.fillRect(0, 0, 150, 150);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 150, 150);
+
+        avatarData = canvas.toDataURL('image/jpeg', 0.8);
+        preview.src = avatarData;
+        preview.hidden = false;
+      };
+
+      img.onerror = function () {
+        setFieldError(input, 'We could not read that image. Try another one.');
+      };
+
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
   /* ---------- Already Signed In ---------- */
 
   function renderSessionState() {
@@ -792,6 +820,7 @@
 
   if (mode === 'register') {
     updateStrength();
+    setupAvatar();
   }
 
 })();
