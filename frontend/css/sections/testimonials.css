@@ -272,3 +272,9 @@
     right: var(--space-6);
   }
 }
+/* FIGMA-MATCH-TESTIMONIALS: --space-12 was never defined, so this padding was ignored (12 x 4px = 48px) */
+@media (max-width: 768px) {
+  .testimonials {
+    padding: 48px 0;
+  }
+}
