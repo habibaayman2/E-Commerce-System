@@ -415,4 +415,4 @@
     renderBrands([]);
     applySliderBoundsAndValue(DEFAULT_MAX_PRICE, "");
     loadInitialFilters().then(loadProducts);
-})(); 
+})();
