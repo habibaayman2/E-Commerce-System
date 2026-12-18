@@ -6,6 +6,7 @@
   const CART_UPDATED_EVENT = 'cart:updated';
   const MAX_DISPLAYED_COUNT = 99;
   const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+  const SESSION_STORAGE_KEY = 'electra-session';
 
   const LANDING_LINKS = [
     { key: "home", label: "Home", path: "index.html#home" },
@@ -30,9 +31,14 @@
     },
   ];
 
+  const ADMIN_EMAILS = [
+    "basmalamaher154@gmail.com"
+  ];
+
   const CART_PAGE_PATH = 'pages/cart.html';
   const LOGIN_PAGE_PATH = 'pages/login.html';
   const REGISTER_PAGE_PATH = 'pages/register.html';
+  const MANAGE_PAGE_PATH = 'pages/manage.html';
   const DEFAULT_LOGO_TEXT = 'LOGO';
   const DEFAULT_CTA_LABEL = 'Shop Now';
   const DEFAULT_CTA_PATH = 'pages/products.html';
@@ -389,6 +395,30 @@
 
   const cartDisplays = [];
 
+  function readActiveSessionEmail() {
+    const storages = [window.localStorage, window.sessionStorage];
+    for (let i = 0; i < storages.length; i += 1) {
+      try {
+        const raw = storages[i] && storages[i].getItem(SESSION_STORAGE_KEY);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        const email = parsed && parsed.email ? String(parsed.email).trim().toLowerCase() : '';
+        if (email) return email;
+      } catch (error) {
+      }
+    }
+    return '';
+  }
+
+  function isAdminUser() {
+    const email = readActiveSessionEmail();
+    if (!email) return false;
+    const allowed = ADMIN_EMAILS.map(function (addr) {
+      return String(addr).trim().toLowerCase();
+    });
+    return allowed.includes(email);
+  }
+
   function createElement(tagName, className, attributes) {
     const element = document.createElement(tagName);
     if (className) {
@@ -631,7 +661,10 @@ function buildBrand(settings) {
     const actions = createElement('div', 'navbar__actions');
     const toggle = buildToggle(menuId);
 
-    const linksData = isLanding ? LANDING_LINKS : APP_LINKS;
+    const baseLinks = isLanding ? LANDING_LINKS : APP_LINKS;
+    const linksData = isAdminUser()
+      ? baseLinks.concat([{ key: 'manage', label: 'Manage', path: MANAGE_PAGE_PATH }])
+      : baseLinks;
     menu.appendChild(buildLinkList(linksData, settings.basePath, settings.currentKey));
 
     if (isLanding) {

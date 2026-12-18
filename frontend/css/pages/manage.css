@@ -1,0 +1,138 @@
+.manage__top-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.manage__feedback {
+  padding: 0.9rem 1.2rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.manage__feedback--success {
+  background-color: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #15803d;
+}
+
+[data-theme="dark"] .manage__feedback--success {
+  color: #86efac;
+}
+
+.manage__feedback--error {
+  background-color: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .manage__feedback--error {
+  color: #fca5a5;
+}
+
+.manage__form-card {
+  background: var(--surface, var(--bg-secondary, #ffffff));
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+[data-theme="dark"] .manage__form-card {
+  background: var(--surface, #1a1a1a);
+}
+
+.manage__form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  gap: 1rem;
+}
+
+.manage__form-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.manage__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.manage__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.manage__field label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.manage__field input,
+.manage__field textarea {
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+  background: var(--bg, transparent);
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.manage__field input:focus,
+.manage__field textarea:focus {
+  outline: 2px solid var(--accent, #c5a059);
+  border-color: transparent;
+}
+
+.manage__form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.manage__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.manage__thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.manage__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn--danger {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+}
+
+.btn--danger:hover {
+  background-color: #b91c1c;
+}
+
+.btn--sm {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}      
