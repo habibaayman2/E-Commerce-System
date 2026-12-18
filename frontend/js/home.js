@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const API_BASE = 'http://localhost:5000/api';
+  const API_BASE = window.API_BASE;
   const PRODUCT_PAGE = 'product.html';
   const FALLBACK_IMAGE = 'assets/img/gallery/smartphones.jpg';
   const SECTIONS = [

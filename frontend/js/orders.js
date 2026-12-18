@@ -9,7 +9,7 @@
   'use strict';
 
   // Shared Contract base URL. A page may override it with window.API_BASE before this script.
-  var API_BASE = window.API_BASE || 'http://localhost:5000/api';
+  var API_BASE = window.API_BASE;
 
   var el = {
     loading: document.getElementById('orders-loading'),

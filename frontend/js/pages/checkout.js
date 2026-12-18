@@ -2,7 +2,7 @@
   'use strict';
   var SHIPPING = 10, FREE_SHIPPING_FROM = 500, TAX_RATE = 0.14;
   var ORDER_KEY = 'electra-last-order';
-  var API_BASE = 'http://localhost:5000';
+  var API_BASE = window.API_BASE.replace(/\/api\/?$/, ''); // checkout code adds '/api/...' itself
   var placed = false;
   var submitting = false;
   var catalog = [];

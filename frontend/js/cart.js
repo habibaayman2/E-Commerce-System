@@ -2,7 +2,7 @@
   'use strict';
   var KEY = 'electra-cart';
   var DISCOUNT_KEY = 'electra-discount';
-  var API_BASE = 'http://localhost:5000';
+  var API_BASE = window.API_BASE.replace(/\/api\/?$/, ''); // cart code adds '/api/...' itself
   var memory = [];
 
   var savedDiscountState = {

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const API_BASE = 'http://localhost:5000/api';
+  const API_BASE = window.API_BASE;
   const params = new URLSearchParams(window.location.search);
   const productId = (params.get('id') || '').trim();
   const form = document.getElementById('order-form');

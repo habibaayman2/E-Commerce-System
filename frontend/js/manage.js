@@ -1,5 +1,5 @@
 (function () {
-  const API_BASE = 'http://localhost:5000/api/products';
+  const API_BASE = window.API_BASE + '/products';
 
   // DOM Elements
   const form = document.getElementById('product-form');

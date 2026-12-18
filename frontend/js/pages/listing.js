@@ -1,6 +1,6 @@
 // js/pages/listing.js - Member 8: Fetch products & filters from API with pagination
 (function () {
-    const API_BASE = "http://localhost:5000/api";
+    const API_BASE = window.API_BASE;
     const PAGE_SIZE = 8;
     const DEFAULT_MAX_PRICE = 5000;
 
