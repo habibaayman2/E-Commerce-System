@@ -20,14 +20,23 @@
   const image = String(value || '').trim();
 
   if (!image) {
-    return '/frontend/assets/img/gallery/smartphones.jpg';
+    return '/assets/img/gallery/smartphones.jpg';
   }
 
   if (/^(https?:|data:|blob:)/i.test(image)) {
     return image;
   }
 
-  return `/frontend${image.startsWith('/') ? image : '/' + image}`;
+  const cleanPath = image
+    .replace(/^\/+/, '')
+    .replace(/^(frontend\/)+/i, '')
+    .replace(/^(\.\/)+/, '');
+
+  const prefix = window.location.pathname.startsWith('/frontend/')
+    ? '/frontend/'
+    : '/';
+
+  return prefix + cleanPath;
 }
 
   function setState(key, message, isError) {

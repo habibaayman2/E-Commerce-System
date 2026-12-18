@@ -22,14 +22,23 @@
   const src = String(value || '').trim();
 
   if (!src) {
-    return '/frontend/assets/img/gallery/smartphones.jpg';
+    return '/assets/img/gallery/smartphones.jpg';
   }
 
   if (/^(https?:|data:|blob:)/i.test(src)) {
     return src;
   }
 
-  return `/frontend/${src.replace(/^\/+/, '').replace(/^(\.\/)+/, '')}`;
+  const cleanPath = src
+    .replace(/^\/+/, '')
+    .replace(/^(frontend\/)+/i, '')
+    .replace(/^(\.\/)+/, '');
+
+  const prefix = window.location.pathname.startsWith('/frontend/')
+    ? '/frontend/'
+    : '/';
+
+  return prefix + cleanPath;
 }
   
 function showMessage(text, type) {
