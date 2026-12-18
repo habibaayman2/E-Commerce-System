@@ -1,0 +1,350 @@
+diff --git a/backend/.env.example b/backend/.env.example
+new file mode 100644
+index 0000000..798caff
+--- /dev/null
++++ b/backend/.env.example
+@@ -0,0 +1,6 @@
++# Copy this file to ".env" (same folder) and fill in real values. NEVER commit ".env".
++PORT=5000
++# MongoDB Atlas connection string (Atlas -> Connect -> Drivers), with your DB user's password
++MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/electra?retryWrites=true&w=majority
++# Any long random string, used to sign login tokens
++JWT_SECRET=change-me-to-a-long-random-string
+diff --git a/backend/package.json b/backend/package.json
+index 1b07358..a3c6206 100644
+--- a/backend/package.json
++++ b/backend/package.json
+@@ -6,7 +6,8 @@
+   "scripts": {
+     "start": "node server.js",
+     "dev": "nodemon server.js",
+-    "seed": "node seed.js"
++    "seed": "node seed.js",
++    "seed:reviews": "node seedWebsiteReviews.js"
+   },
+   "dependencies": {
+     "bcryptjs": "^3.0.3",
+diff --git a/frontend/index.html b/frontend/index.html
+index 7529b5d..1a41462 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -26,6 +26,7 @@
+   <link rel="stylesheet" href="css/sections/footer.css" />
+ 
+   <script src="js/theme.js"></script>
++  <script src="js/config.js"></script>
+ </head>
+ <body>
+   <div class="landing-wrapper" style="width: 1280px; min-height: 4888px; margin: 0 auto; position: relative;">
+diff --git a/frontend/js/cart.js b/frontend/js/cart.js
+index b208613..4e104e9 100644
+--- a/frontend/js/cart.js
++++ b/frontend/js/cart.js
+@@ -2,7 +2,7 @@
+   'use strict';
+   var KEY = 'electra-cart';
+   var DISCOUNT_KEY = 'electra-discount';
+-  var API_BASE = 'http://localhost:5000';
++  var API_BASE = window.API_BASE.replace(/\/api\/?$/, ''); // cart code adds '/api/...' itself
+   var memory = [];
+ 
+   var savedDiscountState = {
+diff --git a/frontend/js/config.js b/frontend/js/config.js
+new file mode 100644
+index 0000000..61aea03
+--- /dev/null
++++ b/frontend/js/config.js
+@@ -0,0 +1,13 @@
++// Single place that decides where the backend API lives.
++// Every page loads this file BEFORE any other app script.
++//  - Live Server (port 5500) or file://  -> backend on your own machine (localhost:5000)
++//  - Anywhere else (Express on Render, or Vercel with the /api rewrite) -> same origin "/api"
++// A page can still override it by defining window.API_BASE before this script.
++(function () {
++  if (window.API_BASE) return;
++  var isLocalDev =
++    location.protocol === 'file:' ||
++    ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') &&
++      location.port === '5500');
++  window.API_BASE = isLocalDev ? 'http://localhost:5000/api' : '/api';
++})();
+diff --git a/frontend/js/home.js b/frontend/js/home.js
+index 8ce6577..b5c3756 100644
+--- a/frontend/js/home.js
++++ b/frontend/js/home.js
+@@ -1,7 +1,7 @@
+ (function () {
+   'use strict';
+ 
+-  const API_BASE = 'http://localhost:5000/api';
++  const API_BASE = window.API_BASE;
+   const PRODUCT_PAGE = 'product.html';
+   const FALLBACK_IMAGE = 'assets/img/gallery/smartphones.jpg';
+   const SECTIONS = [
+diff --git a/frontend/js/manage.js b/frontend/js/manage.js
+index 44f0233..bede820 100644
+--- a/frontend/js/manage.js
++++ b/frontend/js/manage.js
+@@ -1,5 +1,5 @@
+ (function () {
+-  const API_BASE = 'http://localhost:5000/api/products';
++  const API_BASE = window.API_BASE + '/products';
+ 
+   // DOM Elements
+   const form = document.getElementById('product-form');
+diff --git a/frontend/js/order.js b/frontend/js/order.js
+index 93f7b5e..cb273a6 100644
+--- a/frontend/js/order.js
++++ b/frontend/js/order.js
+@@ -2,7 +2,7 @@
+ (function () {
+   'use strict';
+ 
+-  const API_BASE = 'http://localhost:5000/api';
++  const API_BASE = window.API_BASE;
+   const params = new URLSearchParams(window.location.search);
+   const productId = (params.get('id') || '').trim();
+   const form = document.getElementById('order-form');
+diff --git a/frontend/js/orders.js b/frontend/js/orders.js
+index 990c4c3..4f7081d 100644
+--- a/frontend/js/orders.js
++++ b/frontend/js/orders.js
+@@ -9,7 +9,7 @@
+   'use strict';
+ 
+   // Shared Contract base URL. A page may override it with window.API_BASE before this script.
+-  var API_BASE = window.API_BASE || 'http://localhost:5000/api';
++  var API_BASE = window.API_BASE;
+ 
+   var el = {
+     loading: document.getElementById('orders-loading'),
+diff --git a/frontend/js/pages/about.js b/frontend/js/pages/about.js
+index 6d9bbf6..2175508 100644
+--- a/frontend/js/pages/about.js
++++ b/frontend/js/pages/about.js
+@@ -92,7 +92,7 @@ if (form) {
+       submitBtn.disabled = true;
+       statusEl.textContent = "Sending...";
+ 
+-      const response = await fetch((window.API_BASE || "http://localhost:5000/api") + "/contact", {
++      const response = await fetch(window.API_BASE + "/contact", {
+         method: "POST",
+         headers: {
+           "Content-Type": "application/json"
+@@ -210,7 +210,7 @@ if (reviewForm) {
+       reviewSubmitBtn.disabled = true;
+       reviewSubmitBtn.textContent = "Submitting...";
+ 
+-      const response = await fetch((window.API_BASE || "http://localhost:5000/api") + "/website-reviews", {
++      const response = await fetch(window.API_BASE + "/website-reviews", {
+         method: "POST",
+         headers: {
+           "Content-Type": "application/json",
+diff --git a/frontend/js/pages/auth.js b/frontend/js/pages/auth.js
+index 26fa33e..138a202 100644
+--- a/frontend/js/pages/auth.js
++++ b/frontend/js/pages/auth.js
+@@ -1,7 +1,7 @@
+ (function () {
+   'use strict';
+ 
+-  var API_BASE = window.API_BASE || 'http://localhost:5000/api';
++  var API_BASE = window.API_BASE;
+   var SESSION_KEY = 'electra-session';
+   var DEFAULT_REDIRECT = '../index.html';
+   var REDIRECT_DELAY_MS = 1200;
+diff --git a/frontend/js/pages/checkout.js b/frontend/js/pages/checkout.js
+index 1821e3e..ab09035 100644
+--- a/frontend/js/pages/checkout.js
++++ b/frontend/js/pages/checkout.js
+@@ -2,7 +2,7 @@
+   'use strict';
+   var SHIPPING = 10, FREE_SHIPPING_FROM = 500, TAX_RATE = 0.14;
+   var ORDER_KEY = 'electra-last-order';
+-  var API_BASE = 'http://localhost:5000';
++  var API_BASE = window.API_BASE.replace(/\/api\/?$/, ''); // checkout code adds '/api/...' itself
+   var placed = false;
+   var submitting = false;
+   var catalog = [];
+diff --git a/frontend/js/pages/listing.js b/frontend/js/pages/listing.js
+index 884d0c8..9f87d63 100644
+--- a/frontend/js/pages/listing.js
++++ b/frontend/js/pages/listing.js
+@@ -1,6 +1,6 @@
+ // js/pages/listing.js - Member 8: Fetch products & filters from API with pagination
+ (function () {
+-    const API_BASE = "http://localhost:5000/api";
++    const API_BASE = window.API_BASE;
+     const PAGE_SIZE = 8;
+     const DEFAULT_MAX_PRICE = 5000;
+ 
+diff --git a/frontend/js/product.js b/frontend/js/product.js
+index 79b7f88..a23a4ac 100644
+--- a/frontend/js/product.js
++++ b/frontend/js/product.js
+@@ -1,5 +1,5 @@
+ (function () {
+-  const API_BASE = "http://localhost:5000/api";
++  const API_BASE = window.API_BASE;
+   const information = document.getElementById("pd");
+ 
+   if (!information) return;
+diff --git a/frontend/js/sections/testimonials.js b/frontend/js/sections/testimonials.js
+index 670d063..b080937 100644
+--- a/frontend/js/sections/testimonials.js
++++ b/frontend/js/sections/testimonials.js
+@@ -2,7 +2,7 @@
+   'use strict';
+ 
+   // Reviews come from GET /api/website-reviews (MongoDB). Nothing is hard-coded here.
+-  var REVIEWS_URL = (window.API_BASE || 'http://localhost:5000/api') + '/website-reviews?limit=20';
++  var REVIEWS_URL = window.API_BASE + '/website-reviews?limit=20';
+   var REVIEWS = [];
+ 
+   var STAR_PATH = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
+diff --git a/frontend/pages/about.html b/frontend/pages/about.html
+index 6a9c6b9..5039c33 100644
+--- a/frontend/pages/about.html
++++ b/frontend/pages/about.html
+@@ -11,6 +11,7 @@
+   <link rel="stylesheet" href="../css/pages/about.css" />
+ 
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ 
+ <body>
+diff --git a/frontend/pages/cart.html b/frontend/pages/cart.html
+index f06b88a..a34f3d8 100644
+--- a/frontend/pages/cart.html
++++ b/frontend/pages/cart.html
+@@ -11,6 +11,7 @@
+   <link rel="stylesheet" href="../css/base.css">
+   <link rel="stylesheet" href="../css/pages/cart.css">
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ <body>
+   <header data-navbar data-variant="app" data-base-path="../" data-logo-text="TechNest"></header>
+diff --git a/frontend/pages/checkout.html b/frontend/pages/checkout.html
+index 476fcb9..de3b782 100644
+--- a/frontend/pages/checkout.html
++++ b/frontend/pages/checkout.html
+@@ -11,6 +11,7 @@
+   <link rel="stylesheet" href="../css/base.css">
+   <link rel="stylesheet" href="../css/pages/checkout.css">
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ <body>
+   <header data-navbar data-variant="app" data-base-path="../" data-logo-text="TechNest"></header>
+diff --git a/frontend/pages/login.html b/frontend/pages/login.html
+index 5a77237..b5f114c 100644
+--- a/frontend/pages/login.html
++++ b/frontend/pages/login.html
+@@ -14,6 +14,7 @@
+   <link rel="stylesheet" href="../css/pages/auth.css" />
+ 
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ 
+ <body>
+diff --git a/frontend/pages/manage.html b/frontend/pages/manage.html
+index 892e133..ea8cc82 100644
+--- a/frontend/pages/manage.html
++++ b/frontend/pages/manage.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="../css/pages/orders.css">
+   <link rel="stylesheet" href="../css/pages/manage.css">
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ <body>
+   <header data-navbar data-variant="app" data-base-path="../" data-current="manage"></header>
+diff --git a/frontend/pages/order-confirmation.html b/frontend/pages/order-confirmation.html
+index ee92e00..35f9921 100644
+--- a/frontend/pages/order-confirmation.html
++++ b/frontend/pages/order-confirmation.html
+@@ -14,6 +14,7 @@
+   <link rel="stylesheet" href="../css/pages/order-confirmation.css" />
+ 
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ 
+ <body>
+diff --git a/frontend/pages/order.html b/frontend/pages/order.html
+index ac0b228..f9ed727 100644
+--- a/frontend/pages/order.html
++++ b/frontend/pages/order.html
+@@ -14,6 +14,7 @@
+   <link rel="stylesheet" href="../css/sections/footer.css">
+   <link rel="stylesheet" href="../css/pages/order.css">
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ <body>
+   <header data-navbar data-variant="app" data-base-path="../"></header>
+diff --git a/frontend/pages/orders.html b/frontend/pages/orders.html
+index 2563083..0c79f47 100644
+--- a/frontend/pages/orders.html
++++ b/frontend/pages/orders.html
+@@ -11,6 +11,7 @@
+   <link rel="stylesheet" href="../css/components.css">
+   <link rel="stylesheet" href="../css/pages/orders.css">
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ <body>
+   <header data-navbar data-variant="app" data-base-path="../"></header>
+diff --git a/frontend/pages/product.html b/frontend/pages/product.html
+index 41a2f8d..8d94008 100644
+--- a/frontend/pages/product.html
++++ b/frontend/pages/product.html
+@@ -10,6 +10,7 @@
+     <link rel="stylesheet" href="../css/components.css">
+     <link rel="stylesheet" href="../css/pages/product.css">
+     <script src="../js/theme.js"></script>
++    <script src="../js/config.js"></script>
+ </head>
+ <body>
+     <header data-navbar data-variant="app" data-base-path="../" data-current="products"></header>
+diff --git a/frontend/pages/products.html b/frontend/pages/products.html
+index 06cd2eb..2199183 100644
+--- a/frontend/pages/products.html
++++ b/frontend/pages/products.html
+@@ -11,6 +11,7 @@
+     <link rel="stylesheet" href="../css/pages/listing.css">
+     <link rel="stylesheet" href="../css/sections/home-products.css">
+     <script src="../js/theme.js"></script>
++    <script src="../js/config.js"></script>
+ </head>
+ <body>
+     <header data-navbar data-variant="app" data-base-path="../" data-current="products"></header>
+diff --git a/frontend/pages/register.html b/frontend/pages/register.html
+index 5be2ffc..2d7b584 100644
+--- a/frontend/pages/register.html
++++ b/frontend/pages/register.html
+@@ -14,6 +14,7 @@
+   <link rel="stylesheet" href="../css/pages/auth.css" />
+ 
+   <script src="../js/theme.js"></script>
++  <script src="../js/config.js"></script>
+ </head>
+ 
+ <body>
+diff --git a/frontend/vercel.json b/frontend/vercel.json
+new file mode 100644
+index 0000000..0b23edb
+--- /dev/null
++++ b/frontend/vercel.json
+@@ -0,0 +1,8 @@
++{
++  "rewrites": [
++    {
++      "source": "/api/:path*",
++      "destination": "https://REPLACE-WITH-YOUR-RENDER-NAME.onrender.com/api/:path*"
++    }
++  ]
++}
